@@ -150,10 +150,23 @@ export function GlobalShirtScene() {
       loadedModels[i] = { wrapper, materials, addedAt: performance.now(), uploaded: false };
     };
 
+    // The later models (~4 MB together) only appear further down the page, so they wait for
+    // the first scroll: a visitor who only looks at the hero, or a phone on mobile data,
+    // downloads just the small hero shirt. The hero is ~2 screens tall, which leaves plenty
+    // of time to fetch them before they're needed.
+    let onFirstScroll: () => void = () => {};
+    const firstScroll = new Promise<void>((resolve) => {
+      if (window.scrollY > 0) return resolve();
+      onFirstScroll = () => resolve();
+      window.addEventListener('scroll', onFirstScroll, { once: true, passive: true });
+    });
+
     // One at a time, in scroll order, so the hero shirt isn't sharing bandwidth with
     // models the visitor won't see until further down the page.
     (async () => {
       for (let i = 0; i < MODELS.length; i++) {
+        if (i === 1) await firstScroll;
+        if (disposed) return;
         try {
           const gltf = await loader.loadAsync(MODELS[i].url);
           if (disposed) return;
@@ -368,6 +381,7 @@ export function GlobalShirtScene() {
       covered.kill();
       ScrollTrigger.removeEventListener('refresh', measureAnchors);
       window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('scroll', onFirstScroll);
       window.removeEventListener('resize', onResize);
       renderer.dispose();
       container.innerHTML = '';
