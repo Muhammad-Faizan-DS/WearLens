@@ -52,6 +52,7 @@ export function Navigation({ onTryOn }: NavigationProps) {
   return (
     <>
       <header
+        style={{ viewTransitionName: 'site-header' }}
         className={`fixed top-0 left-0 right-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-300 ${
           scrolled || mobileMenuOpen
             ? 'bg-page/80 backdrop-blur-xl shadow-[0_1px_0_var(--color-hairline)]'
