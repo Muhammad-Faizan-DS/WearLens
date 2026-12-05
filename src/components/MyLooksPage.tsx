@@ -3,7 +3,7 @@ import { Check, Columns2, Download, Images, Loader2, Share2, Sparkles, Trash2, T
 import { Navigation } from './Navigation';
 import { LiveTryOn } from './LiveTryOn';
 import { ShopFooter } from './ShopFooter';
-import { PRODUCTS, formatPrice, getProduct } from '../data/products';
+import { PRODUCTS, formatPrice, getColor, getProduct } from '../data/products';
 import { CUSTOM_KEY, Look, clearLooks, deleteLook, useLookUrls, useLooks } from '../data/looks';
 import { playMicroClick } from '../utils/audioFeedback';
 import { shareLook } from '../utils/shareCard';
@@ -15,7 +15,13 @@ function lookInfo(look: Look) {
     return { name: look.name ?? 'Your upload', detail: 'Your own top', href: null, file: 'my-upload' };
   }
   const product = getProduct(look.slug);
-  return { name: product.name, detail: formatPrice(product), href: `/try-on/?product=${product.slug}`, file: product.slug };
+  const color = getColor(product, look.color);
+  return {
+    name: product.name,
+    detail: `${formatPrice(product)} · ${color.name}`,
+    href: `/try-on/?product=${product.slug}${color.key ? `&color=${color.key}` : ''}`,
+    file: color.key ? `${product.slug}-${color.key}` : product.slug,
+  };
 }
 
 // Turns a look into a branded share card and opens the share sheet (or downloads it).

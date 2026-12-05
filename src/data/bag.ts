@@ -5,8 +5,12 @@ import { useSyncExternalStore } from 'react';
 export interface BagItem {
   slug: string;
   size: string;
+  color?: string; // colour key; missing or '' is the main colour
   quantity: number;
 }
+
+const sameLine = (item: BagItem, slug: string, size: string, color: string) =>
+  item.slug === slug && item.size === size && (item.color ?? '') === color;
 
 const STORAGE_KEY = 'wearlens-bag';
 const listeners = new Set<() => void>();
@@ -47,17 +51,17 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function addToBag(slug: string, size: string) {
-  const existing = items.find((item) => item.slug === slug && item.size === size);
+export function addToBag(slug: string, size: string, color = '') {
+  const existing = items.find((item) => sameLine(item, slug, size, color));
   write(
     existing
       ? items.map((item) => (item === existing ? { ...item, quantity: item.quantity + 1 } : item))
-      : [...items, { slug, size, quantity: 1 }]
+      : [...items, { slug, size, color, quantity: 1 }]
   );
 }
 
-export function removeFromBag(slug: string, size: string) {
-  write(items.filter((item) => !(item.slug === slug && item.size === size)));
+export function removeFromBag(slug: string, size: string, color = '') {
+  write(items.filter((item) => !sameLine(item, slug, size, color)));
 }
 
 export function useBag() {

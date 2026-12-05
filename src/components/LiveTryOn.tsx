@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Camera, Download, ImageIcon, ImagePlus, Loader2, Maximize2, Minimize2, Share2, PersonStanding, RotateCcw, Shirt, Sparkles, Sun, X } from 'lucide-react';
 import type { RealTimeClient } from '@decartai/sdk';
-import { PRODUCTS, formatPrice, productImages } from '../data/products';
+import { PRODUCTS, formatPrice, getColor, productColors, productImages } from '../data/products';
 import { Product } from '../types/fashion';
 import { playMicroClick, playShutterSound } from '../utils/audioFeedback';
 import { CUSTOM_KEY, saveLook } from '../data/looks';
@@ -74,11 +74,12 @@ async function fetchClientToken() {
 // The front product shot is the garment reference. Sent as a Blob rather than a URL so it
 // also works when the page isn't publicly reachable (e.g. localhost).
 const garmentCache = new Map<string, Promise<Blob>>();
-function garmentImage(product: Product) {
-  let blob = garmentCache.get(product.slug);
+function garmentImage(product: Product, colorKey: string) {
+  const src = productImages(product, colorKey).front;
+  let blob = garmentCache.get(src);
   if (!blob) {
-    blob = fetch(productImages(product).front).then((res) => res.blob());
-    garmentCache.set(product.slug, blob);
+    blob = fetch(src).then((res) => res.blob());
+    garmentCache.set(src, blob);
   }
   return blob;
 }
@@ -92,20 +93,23 @@ interface Garment {
   prompt: string;
   image: () => Promise<Blob>;
   productSlug?: string; // set for shop products
+  colorKey?: string; // the product colour ('' is its main colour)
 }
 
 const UPLOAD_MAX_SIDE = 1024;
 const UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 
-function productGarment(product: Product): Garment {
+function productGarment(product: Product, colorKey = ''): Garment {
+  const color = getColor(product, colorKey);
   return {
-    key: product.slug,
+    key: `${product.slug}:${color.key}`,
     name: product.name,
-    detail: formatPrice(product),
-    thumb: productImages(product).front,
-    prompt: product.tryOnPrompt,
-    image: () => garmentImage(product),
+    detail: `${formatPrice(product)} · ${color.name}`,
+    thumb: productImages(product, color.key).front,
+    prompt: color.tryOnPrompt,
+    image: () => garmentImage(product, color.key),
     productSlug: product.slug,
+    colorKey: color.key,
   };
 }
 
@@ -190,15 +194,18 @@ function formatSeconds(total: number) {
 
 interface LiveTryOnProps {
   product: Product;
+  colorKey?: string; // colour to start in; the main colour if not given
   onClose: () => void;
 }
 
-export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
+export function LiveTryOn({ product, colorKey = '', onClose }: LiveTryOnProps) {
   const [phase, setPhase] = useState<Phase>('intro');
   const [firstVisit] = useState(() => !hasOnboarded());
   const [message, setMessage] = useState('');
-  const productGarments = useMemo(() => PRODUCTS.map(productGarment), []);
-  const [garment, setGarment] = useState<Garment>(() => productGarment(product));
+  const [garment, setGarment] = useState<Garment>(() => productGarment(product, colorKey));
+  // One tile per shop product; the one being worn shows its current colour.
+  const productGarments = PRODUCTS.map((p) => (p.slug === garment.productSlug ? garment : productGarment(p)));
+  const wornProduct = PRODUCTS.find((p) => p.slug === garment.productSlug);
   // The shopper's own uploaded top, once they've picked one.
   const [upload, setUpload] = useState<{ blob: Blob; url: string } | null>(null);
   const [uploadDescription, setUploadDescription] = useState('');
@@ -461,7 +468,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
         setSnapshot(URL.createObjectURL(blob));
         setSnapshotCount((n) => n + 1);
         // Also kept in My Looks, so it survives closing the try-on.
-        saveLook(garment.productSlug ?? CUSTOM_KEY, blob, garment.name).catch((err) => console.error('Could not save look', err));
+        saveLook(garment.productSlug ?? CUSTOM_KEY, blob, garment.name, garment.colorKey).catch((err) => console.error('Could not save look', err));
         setFlash(true);
         window.setTimeout(() => setFlash(false), 180);
       },
@@ -745,6 +752,34 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               <div className={`shrink-0 ${presenting ? 'text-[18px] text-white/60 mt-1' : 'text-[13px] text-ink-3'}`}>{garment.detail}</div>
             </div>
 
+            {/* Colours of the shirt being worn: switching sends the recoloured shot, live */}
+            {wornProduct && (
+              <div
+                role="radiogroup"
+                aria-label="Colour"
+                className={`flex items-center ${presenting ? 'gap-3' : 'order-2 lg:order-1 gap-2.5'}`}
+              >
+                {productColors(wornProduct).map((c) => (
+                  <button
+                    key={c.key || 'main'}
+                    role="radio"
+                    aria-checked={c.key === garment.colorKey}
+                    aria-label={`Try it in ${c.name}`}
+                    title={c.name}
+                    onClick={() => switchGarment(productGarment(wornProduct, c.key))}
+                    className={`rounded-full transition-all cursor-pointer ${presenting ? 'w-10 h-10 ring-offset-[#0b0b0d]' : 'w-7 h-7 ring-offset-page-2'} ring-offset-2 ${
+                      c.key === garment.colorKey
+                        ? 'ring-2 ring-accent'
+                        : presenting
+                          ? 'ring-1 ring-white/25 hover:ring-white/60'
+                          : 'ring-1 ring-line/15 hover:ring-line/40'
+                    }`}
+                    style={{ backgroundColor: c.hex }}
+                  />
+                ))}
+              </div>
+            )}
+
             <div
               className={
                 presenting
@@ -756,10 +791,10 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
                 <button
                   key={g.key}
                   onClick={() => switchGarment(g)}
-                  aria-pressed={g.key === garment.key}
+                  aria-pressed={g.productSlug === garment.productSlug}
                   aria-label={`Try on ${g.name}`}
                   className={`rounded-xl overflow-hidden bg-[#f3f3f5] shimmer border-2 transition-colors cursor-pointer ${
-                    g.key === garment.key ? 'border-accent' : presenting ? 'border-transparent hover:border-white/40' : 'border-transparent hover:border-line/20'
+                    g.productSlug === garment.productSlug ? 'border-accent' : presenting ? 'border-transparent hover:border-white/40' : 'border-transparent hover:border-line/20'
                   }`}
                 >
                   <FadeImage src={g.thumb} alt="" width={1200} height={1500} className="block w-full h-auto" />

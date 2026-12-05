@@ -30,8 +30,10 @@
 | 🖼️ | **Photo mode**: no camera? Try clothes on using a photo of yourself. | ✅ Working |
 | 📤 | **Share cards**: any look becomes a branded image (photo, shirt, price, logo) for the phone share sheet. | ✅ Working |
 | 📽️ | **Presentation mode**: press **P** in the try-on for a full-screen layout made for projectors. | ✅ Working |
+| 🎨 | **Colour variants**: every shirt comes in three colours, with swatches in the shop, on product pages and inside the live try-on. | ✅ Working |
 | 🌙 | **Dark mode**: follows your system, with a toggle in the nav that's remembered. | ✅ Working |
-| 🔍 | **Behind the scenes** (`/behind-the-scenes/`): how it works, what stays private, the stack and design decisions. | ✅ Working |
+| 🔍 | **Behind the scenes** (`/behind-the-scenes/`): how it works, what stays private, the stack, design decisions and *About this project*. | ✅ Working |
+| ✨ | **Page transitions**: pages cross-fade into each other (Chrome, Edge and recent Safari; other browsers just load normally). | ✅ Working |
 | ⚡ | **Light on phones**: 0.6 MB before you scroll (the other 3D models load on first scroll); images fade in over a placeholder. | ✅ Working |
 | 🧵 | **Scroll-driven 3D landing page.** A Three.js shirt moves through the story as you scroll (GSAP + lazy-loaded 3D chunk). | ✅ Working |
 | 🧑‍🎨 | **AI stylist** and **wardrobe** experience. | 🎨 Design prototype with sample content |
@@ -74,13 +76,14 @@ WearLens/
 │   └── data/products.ts  # try-on catalogue (prices are placeholders)
 ├── try-on/index.html     # entry for the /try-on/ shop page
 ├── behind-the-scenes/    # entry for the behind-the-scenes page
+├── scripts/recolor-products.py # makes the colour-variant shots from the product renders
 ├── api/realtime-token.ts # mints short-lived Decart tokens
 └── public/               # product shots and 3D models
 ```
 
 ## 🗺️ Next
 
-- Colour variants for each shirt (needs a product photo per colour)
+- Real product photos for each colour (the extra colours are recoloured from the renders)
 - Wire the stylist to a real model
 - A genuine embeddable store widget
 
