@@ -46,10 +46,11 @@ export default defineConfig(({mode}) => {
     },
     build: {
       rolldownOptions: {
-        // Two pages: the landing page and the try-on shop at /try-on/.
+        // Three pages: the landing page, the try-on shop at /try-on/ and /behind-the-scenes/.
         input: {
           main: path.resolve(__dirname, 'index.html'),
           tryOn: path.resolve(__dirname, 'try-on/index.html'),
+          behindTheScenes: path.resolve(__dirname, 'behind-the-scenes/index.html'),
         },
       },
     },

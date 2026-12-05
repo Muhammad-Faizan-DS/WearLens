@@ -135,6 +135,13 @@ export function TryOnDemoSection() {
                 Browse the shop
               </a>
             </div>
+            <a
+              href="/behind-the-scenes/"
+              className="group mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#6e6e73] hover:text-[#1d1d1f] transition-colors"
+            >
+              How it's built
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </a>
           </div>
         </div>
       </div>

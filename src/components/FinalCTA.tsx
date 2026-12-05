@@ -59,6 +59,7 @@ export function FinalCTA() {
             <a href="#philosophy" className="hover:text-[#1d1d1f] transition-colors">Philosophy</a>
             <a href="#result" className="hover:text-[#1d1d1f] transition-colors">Result</a>
             <a href="/try-on/" className="hover:text-[#1d1d1f] transition-colors">Shop</a>
+            <a href="/behind-the-scenes/" className="hover:text-[#1d1d1f] transition-colors">Behind the scenes</a>
             <button
               onClick={scrollToTop}
               className="inline-flex items-center gap-1 hover:text-[#1d1d1f] transition-colors cursor-pointer"

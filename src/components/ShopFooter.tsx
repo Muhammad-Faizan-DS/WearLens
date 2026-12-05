@@ -11,10 +11,15 @@ export function ShopFooter() {
           <span className="w-2 h-2 rounded-full bg-accent" />
           WearLens
         </a>
-        <a href="/" className="inline-flex items-center gap-1.5 hover:text-[#1d1d1f] transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to the atelier</span>
-        </a>
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+          <a href="/" className="inline-flex items-center gap-1.5 hover:text-[#1d1d1f] transition-colors">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to the atelier</span>
+          </a>
+          <a href="/behind-the-scenes/" className="hover:text-[#1d1d1f] transition-colors">
+            Behind the scenes
+          </a>
+        </div>
         <div>&copy; 2026 WearLens</div>
       </div>
     </footer>
