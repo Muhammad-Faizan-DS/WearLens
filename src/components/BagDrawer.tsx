@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ShoppingBag, Trash2, X } from 'lucide-react';
 import { PRODUCTS, formatPrice, productImages } from '../data/products';
 import { bagCount, removeFromBag, useBag } from '../data/bag';
+import { FadeImage } from './FadeImage';
 
 interface BagDrawerProps {
   onClose: () => void;
@@ -74,9 +75,9 @@ export function BagDrawer({ onClose }: BagDrawerProps) {
                 <li key={`${item.slug}-${item.size}`} className="flex gap-4 py-4">
                   <a
                     href={`/try-on/?product=${product.slug}`}
-                    className="w-20 shrink-0 rounded-xl overflow-hidden bg-[#f3f3f5] hairline-border"
+                    className="w-20 shrink-0 rounded-xl overflow-hidden bg-[#f3f3f5] shimmer hairline-border"
                   >
-                    <img src={productImages(product).front} alt={product.name} className="block w-full h-auto" />
+                    <FadeImage src={productImages(product).front} alt={product.name} width={1200} height={1500} className="block w-full h-auto" />
                   </a>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-3">

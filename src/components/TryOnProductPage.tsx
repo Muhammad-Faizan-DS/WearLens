@@ -6,6 +6,7 @@ import { ShopFooter } from './ShopFooter';
 import { addToBag as addItemToBag } from '../data/bag';
 import { PRODUCTS, SIZES, formatPrice, getProduct, productImages } from '../data/products';
 import { playMicroClick } from '../utils/audioFeedback';
+import { FadeImage } from './FadeImage';
 
 export function TryOnProductPage() {
   const product = getProduct(new URLSearchParams(window.location.search).get('product'));
@@ -82,9 +83,9 @@ export function TryOnProductPage() {
             {(['front', 'back'] as const).map((view) => (
               <div
                 key={view}
-                className="snap-center shrink-0 w-[82%] sm:w-[60%] lg:w-full rounded-3xl overflow-hidden bg-[#f3f3f5] hairline-border"
+                className="snap-center shrink-0 w-[82%] sm:w-[60%] lg:w-full rounded-3xl overflow-hidden bg-[#f3f3f5] shimmer hairline-border"
               >
-                <img
+                <FadeImage
                   src={images[view]}
                   alt={`${product.name}, ${view} view`}
                   width={1200}
@@ -191,8 +192,8 @@ export function TryOnProductPage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
             {others.map((p) => (
               <a key={p.slug} href={`/try-on/?product=${p.slug}`} className="group block space-y-3">
-                <div className="rounded-3xl overflow-hidden bg-[#f3f3f5] hairline-border">
-                  <img
+                <div className="rounded-3xl overflow-hidden bg-[#f3f3f5] shimmer hairline-border">
+                  <FadeImage
                     src={productImages(p).front}
                     alt={p.name}
                     loading="lazy"

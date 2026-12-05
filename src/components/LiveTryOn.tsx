@@ -6,6 +6,7 @@ import { Product } from '../types/fashion';
 import { playMicroClick, playShutterSound } from '../utils/audioFeedback';
 import { CUSTOM_KEY, saveLook } from '../data/looks';
 import { shareLook } from '../utils/shareCard';
+import { FadeImage } from './FadeImage';
 
 // Live virtual try-on with Decart's Lucy VTON model: the shopper's camera is streamed to
 // Decart over WebRTC and comes back with the garment on them. Each session authenticates
@@ -757,11 +758,11 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
                   onClick={() => switchGarment(g)}
                   aria-pressed={g.key === garment.key}
                   aria-label={`Try on ${g.name}`}
-                  className={`rounded-xl overflow-hidden bg-[#f3f3f5] border-2 transition-colors cursor-pointer ${
+                  className={`rounded-xl overflow-hidden bg-[#f3f3f5] shimmer border-2 transition-colors cursor-pointer ${
                     g.key === garment.key ? 'border-accent' : presenting ? 'border-transparent hover:border-white/40' : 'border-transparent hover:border-line/20'
                   }`}
                 >
-                  <img src={g.thumb} alt="" width={1200} height={1500} className="block w-full h-auto" />
+                  <FadeImage src={g.thumb} alt="" width={1200} height={1500} className="block w-full h-auto" />
                 </button>
               ))}
 

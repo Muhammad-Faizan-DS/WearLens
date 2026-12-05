@@ -7,6 +7,7 @@ import { PRODUCTS, formatPrice, getProduct } from '../data/products';
 import { CUSTOM_KEY, Look, clearLooks, deleteLook, useLookUrls, useLooks } from '../data/looks';
 import { playMicroClick } from '../utils/audioFeedback';
 import { shareLook } from '../utils/shareCard';
+import { FadeImage } from './FadeImage';
 
 // Name, price and shop link for a look. Looks in an uploaded top have no shop page.
 function lookInfo(look: Look) {
@@ -107,7 +108,7 @@ function CompareView({ looks, urls, onClose }: CompareViewProps) {
                     picked ? 'ring-accent' : 'ring-transparent hover:ring-white/30'
                   }`}
                 >
-                  <img src={urls[look.id]} alt={`You in the ${product.name}`} className="block w-full h-auto" />
+                  <FadeImage src={urls[look.id]} alt={`You in the ${product.name}`} className="block w-full h-auto" />
                   {picked && (
                     <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent text-white text-[12px] font-semibold">
                       <Trophy className="w-3.5 h-3.5" />
@@ -232,7 +233,7 @@ export function MyLooksPage() {
                     }`}
                   >
                     {urls[look.id] && (
-                      <img src={urls[look.id]} alt={`You in the ${product.name}`} className="block w-full h-auto" />
+                      <FadeImage src={urls[look.id]} alt={`You in the ${product.name}`} className="block w-full h-auto" />
                     )}
                     <span
                       className={`absolute top-3 right-3 w-7 h-7 rounded-full flex items-center justify-center border-2 transition-colors ${

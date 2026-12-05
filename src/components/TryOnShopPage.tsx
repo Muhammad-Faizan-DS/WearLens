@@ -6,6 +6,7 @@ import { ShopFooter } from './ShopFooter';
 import { PRODUCTS, formatPrice, productImages } from '../data/products';
 import { Product } from '../types/fashion';
 import { playMicroClick } from '../utils/audioFeedback';
+import { FadeImage } from './FadeImage';
 
 export function TryOnShopPage() {
   // The product the live try-on opens with; null while it's closed.
@@ -49,10 +50,10 @@ export function TryOnShopPage() {
             <li key={p.slug} className="group flex flex-col">
               <a
                 href={`/try-on/?product=${p.slug}`}
-                className="relative block rounded-3xl overflow-hidden bg-[#eeeff2] hairline-border"
+                className="relative block rounded-3xl overflow-hidden bg-[#eeeff2] shimmer hairline-border"
               >
                 {/* Front shot; the back shot fades in on hover */}
-                <img
+                <FadeImage
                   src={productImages(p).front}
                   alt={p.name}
                   width={1200}

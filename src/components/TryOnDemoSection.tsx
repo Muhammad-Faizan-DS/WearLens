@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Camera, Shirt, Sparkles } from 'lucide-react';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { PRODUCTS, productImages } from '../data/products';
+import { FadeImage } from './FadeImage';
 
 // A screen recording of the live try-on goes here. Until the file exists the section shows a
 // mock-up of the try-on screen built from the product shots instead.
@@ -20,8 +21,8 @@ function TryOnMockup() {
   const featured = PRODUCTS[1];
   return (
     <div className="absolute inset-0 flex flex-col p-3 sm:p-4 gap-3">
-      <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden bg-[#f3f3f5] flex items-center justify-center">
-        <img
+      <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden bg-[#f3f3f5] shimmer flex items-center justify-center">
+        <FadeImage
           src={productImages(featured).front}
           alt={`${featured.name} in the live try-on`}
           className="h-full w-auto object-contain"
@@ -42,9 +43,9 @@ function TryOnMockup() {
         {PRODUCTS.map((p) => (
           <div
             key={p.slug}
-            className={`h-full rounded-lg overflow-hidden bg-[#f3f3f5] border-2 ${p.slug === featured.slug ? 'border-accent' : 'border-transparent'}`}
+            className={`h-full rounded-lg overflow-hidden bg-[#f3f3f5] shimmer border-2 ${p.slug === featured.slug ? 'border-accent' : 'border-transparent'}`}
           >
-            <img src={productImages(p).front} alt="" loading="lazy" className="block w-full h-full object-contain" />
+            <FadeImage src={productImages(p).front} alt="" loading="lazy" className="block w-full h-full object-contain" />
           </div>
         ))}
       </div>
