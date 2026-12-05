@@ -19,7 +19,7 @@ export function AzentosPhilosophySection() {
         <div data-shirt-anchor="philosophy" className="hidden lg:block" />
 
         {/* Content on the right scrolls past the parked model */}
-        <div className="py-28 sm:py-36 lg:pt-[20vh] lg:pb-[50vh] space-y-16 lg:space-y-[45vh]">
+        <div className="py-28 sm:py-36 lg:pt-[20vh] lg:pb-[50vh] space-y-16 lg:space-y-[28vh]">
           {/* Beat 1: Core Headline */}
           <div ref={introRef} className="space-y-4 lg:min-h-[60vh] lg:flex lg:flex-col lg:justify-center">
             <h2 className="reveal-child font-headline text-4xl sm:text-5xl md:text-6xl font-semibold text-[#1d1d1f] leading-tight tracking-tight text-balance">
@@ -55,11 +55,11 @@ export function AzentosPhilosophySection() {
             {/* Card 2: 56M+ Drapes with User Avatars */}
             <div className="reveal-child">
               <SpotlightCard className="h-full bg-white hairline-border p-8 rounded-3xl flex flex-col justify-between shadow-sm space-y-6">
-                <div className="flex -space-x-2 overflow-hidden">
+                <div className="flex -space-x-2">
                   {[1, 2, 3, 4].map((n) => (
                     <div
                       key={n}
-                      className="inline-block h-8 w-8 rounded-full ring-2 ring-white bg-[#1d1d1f] text-[10px] font-subline flex items-center justify-center text-white font-medium"
+                      className="h-8 w-8 rounded-full ring-2 ring-white bg-[#1d1d1f] text-[10px] font-subline flex items-center justify-center text-white font-medium"
                     >
                       0{n}
                     </div>

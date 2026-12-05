@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, ShoppingBag, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, ShoppingBag, Sparkles } from 'lucide-react';
 import { Navigation } from './Navigation';
 import { LiveTryOn } from './LiveTryOn';
+import { ShopFooter } from './ShopFooter';
+import { addToBag as addItemToBag } from '../data/bag';
 import { PRODUCTS, SIZES, formatPrice, getProduct, productImages } from '../data/products';
 import { playMicroClick } from '../utils/audioFeedback';
 
@@ -27,6 +29,7 @@ export function TryOnProductPage() {
 
   const addToBag = () => {
     playMicroClick(1200, 0.04);
+    addItemToBag(product.slug, size);
     setAdded(true);
   };
 
@@ -53,7 +56,7 @@ export function TryOnProductPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f6f9] text-[#111218] selection:bg-[#ff7711]/20 selection:text-[#0a0a0f] font-subline">
+    <div className="min-h-screen bg-[#f5f6f9] text-[#111218] selection:bg-accent/20 selection:text-[#0a0a0f] font-subline">
       <title>{`${product.name} — Try On · WearLens`}</title>
       <meta name="description" content={product.description} />
       <meta property="og:title" content={product.name} />
@@ -96,8 +99,8 @@ export function TryOnProductPage() {
           <div className="lg:col-span-5">
             <div className="lg:sticky lg:top-28 space-y-8">
               <div className="space-y-3">
-                <div className="text-[13px] text-[#86868b] font-medium">{product.category}</div>
-                <h1 className="font-headline text-4xl sm:text-5xl font-semibold tracking-tight text-[#1d1d1f] leading-tight text-balance">
+                <div className="text-[13px] text-accent-ink font-medium">{product.category}</div>
+                <h1 className="font-headline text-4xl sm:text-5xl font-bold tracking-tight text-[#1d1d1f] leading-tight text-balance">
                   {product.name}
                 </h1>
                 <div className="font-headline text-2xl font-medium text-[#1d1d1f]">{formatPrice(product)}</div>
@@ -144,7 +147,7 @@ export function TryOnProductPage() {
                   onClick={openTryOn}
                   className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 bg-[#1d1d1f] hover:bg-[#000000] text-white text-[15px] font-medium rounded-full transition-all shadow-sm active:scale-[0.98] cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <Sparkles className="w-4 h-4 text-accent" />
                   <span>Try it on live</span>
                 </button>
 
@@ -208,21 +211,7 @@ export function TryOnProductPage() {
         </section>
       </main>
 
-      <footer className="border-t border-black/5 bg-white">
-        <div className="max-w-7xl mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-[13px] text-[#86868b] font-medium">
-          <a
-            href="/"
-            className="font-headline text-[17px] font-semibold tracking-tight text-[#1d1d1f] hover:opacity-70 transition-opacity"
-          >
-            WearLens
-          </a>
-          <a href="/" className="inline-flex items-center gap-1.5 hover:text-[#1d1d1f] transition-colors">
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to the atelier</span>
-          </a>
-          <div>&copy; 2026 WearLens</div>
-        </div>
-      </footer>
+      <ShopFooter />
 
       {tryOnOpen && <LiveTryOn product={product} onClose={closeTryOn} />}
     </div>

@@ -22,7 +22,8 @@
 | | Feature | Status |
 |---|---|---|
 | 🎥 | **Live try-on.** Your camera is streamed over WebRTC to Decart's Lucy VTON model, and the garment comes back on you in real time. | ✅ Working |
-| 🛍️ | **Try-on shop** (`/try-on/`) with a product catalogue; pick a piece and it swaps onto you live. | ✅ Working |
+| 🛍️ | **Try-on shop** (`/try-on/`): product grid, product pages and a bag that remembers what you add. Pick a piece and it swaps onto you live. | ✅ Working |
+| 📸 | **Snapshots** of your live try-on, saved as a photo. | ✅ Working |
 | 🧵 | **Scroll-driven 3D landing page.** A Three.js shirt moves through the story as you scroll (GSAP + lazy-loaded 3D chunk). | ✅ Working |
 | 🧑‍🎨 | **AI stylist** and **wardrobe** experience. | 🎨 Design prototype with sample content |
 | 🏬 | **Embeddable try-on widget for stores.** | 🎨 Design prototype (the embed snippet is a placeholder) |
@@ -46,6 +47,8 @@ npm run dev
 ```
 
 Open **http://localhost:3000**, then go to **/try-on/** to use the live camera try-on. The code only reads `DECART_API_KEY`; the other keys in `.env.example` are left over from the project template.
+
+**Demo video:** the "How it works" section on the homepage plays `public/demo/try-on-demo.mp4` (with `public/demo/try-on-demo.jpg` as its poster). Until that file exists it shows a mock-up of the try-on screen instead.
 
 Deploys to Vercel as-is (`vercel.json` is included). Add `DECART_API_KEY` under Project Settings → Environment Variables.
 
