@@ -4,6 +4,7 @@ import type { RealTimeClient } from '@decartai/sdk';
 import { PRODUCTS, formatPrice, productImages } from '../data/products';
 import { Product } from '../types/fashion';
 import { playMicroClick, playShutterSound } from '../utils/audioFeedback';
+import { saveLook } from '../data/looks';
 
 // Live virtual try-on with Decart's Lucy VTON model: the shopper's camera is streamed to
 // Decart over WebRTC and comes back with the garment on them. Each session authenticates
@@ -116,6 +117,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
   // Last snapshot taken during the session (an object URL), and a brief white flash.
   const [snapshot, setSnapshot] = useState<string | null>(null);
   const [flash, setFlash] = useState(false);
+  const [snapshotCount, setSnapshotCount] = useState(0);
   const outputRef = useRef<HTMLVideoElement>(null);
   const previewRef = useRef<HTMLVideoElement>(null);
   const session = useRef<{ client: RealTimeClient | null; stream: MediaStream | null; closed: boolean }>({
@@ -255,6 +257,9 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
         if (!blob) return;
         playShutterSound();
         setSnapshot(URL.createObjectURL(blob));
+        setSnapshotCount((n) => n + 1);
+        // Also kept in My Looks, so it survives closing the try-on.
+        saveLook(garment.slug, blob).catch((err) => console.error('Could not save look', err));
         setFlash(true);
         window.setTimeout(() => setFlash(false), 180);
       },
@@ -462,6 +467,16 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               >
                 End session
               </button>
+            )}
+
+            {snapshotCount > 0 && (
+              <a
+                href="/try-on/?view=looks"
+                className="order-3 w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-accent-soft hover:bg-accent/15 text-accent-ink text-[14px] font-medium rounded-full transition-colors"
+              >
+                {snapshotCount} saved to My Looks
+                {snapshotCount > 1 && ' · Compare them'}
+              </a>
             )}
 
             <p className="order-4 text-[11px] text-[#86868b] leading-relaxed mt-auto">

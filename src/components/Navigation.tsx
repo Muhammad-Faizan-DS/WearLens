@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { href: '/#philosophy', label: 'Philosophy' },
   { href: '/#result', label: 'Result' },
   { href: '/try-on/', label: 'Shop' },
+  { href: '/try-on/?view=looks', label: 'My Looks' },
 ];
 
 export function Navigation({ onTryOn }: NavigationProps) {
