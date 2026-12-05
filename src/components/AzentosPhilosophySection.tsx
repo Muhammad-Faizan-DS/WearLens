@@ -22,12 +22,12 @@ export function AzentosPhilosophySection() {
         <div className="py-28 sm:py-36 lg:pt-[20vh] lg:pb-[50vh] space-y-16 lg:space-y-[28vh]">
           {/* Beat 1: Core Headline */}
           <div ref={introRef} className="space-y-4 lg:min-h-[60vh] lg:flex lg:flex-col lg:justify-center">
-            <h2 className="reveal-child font-headline text-4xl sm:text-5xl md:text-6xl font-semibold text-[#1d1d1f] leading-tight tracking-tight text-balance">
+            <h2 className="reveal-child font-headline text-4xl sm:text-5xl md:text-6xl font-semibold text-ink leading-tight tracking-tight text-balance">
               Real cloth tension.<br />
               Not flat stickers.
             </h2>
 
-            <p className="reveal-child font-subline text-[15px] sm:text-[17px] text-[#86868b] font-normal max-w-lg leading-relaxed">
+            <p className="reveal-child font-subline text-[15px] sm:text-[17px] text-ink-3 font-normal max-w-lg leading-relaxed">
               Every silhouette calculates physical drape, room lux reflection, and true living posture in three seconds.
             </p>
           </div>
@@ -36,17 +36,17 @@ export function AzentosPhilosophySection() {
           <div ref={bentoRef} className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-left">
             {/* Card 1: Maisons */}
             <div className="reveal-child">
-              <SpotlightCard className="h-full bg-white hairline-border p-8 rounded-3xl flex flex-col justify-between shadow-sm space-y-6">
+              <SpotlightCard className="h-full bg-surface hairline-border p-8 rounded-3xl flex flex-col justify-between shadow-sm space-y-6">
                 <div className="flex justify-between items-start">
-                  <h3 className="font-headline text-[22px] font-semibold text-[#1d1d1f] leading-snug">
+                  <h3 className="font-headline text-[22px] font-semibold text-ink leading-snug">
                     400+ Luxury Maisons
                   </h3>
-                  <div className="w-8 h-8 rounded-full bg-[#fbfbfd] flex items-center justify-center shrink-0 border border-black/5">
-                    <Sparkles className="w-4 h-4 text-[#86868b]" />
+                  <div className="w-8 h-8 rounded-full bg-page-2 flex items-center justify-center shrink-0 border border-line/5">
+                    <Sparkles className="w-4 h-4 text-ink-3" />
                   </div>
                 </div>
 
-                <p className="font-subline text-[13px] text-[#86868b] leading-relaxed">
+                <p className="font-subline text-[13px] text-ink-3 leading-relaxed">
                   Volumetric cloth solvers calculate fiber stiffness, seam tension, and specular grain directly on your physique.
                 </p>
               </SpotlightCard>
@@ -54,12 +54,12 @@ export function AzentosPhilosophySection() {
 
             {/* Card 2: 56M+ Drapes with User Avatars */}
             <div className="reveal-child">
-              <SpotlightCard className="h-full bg-white hairline-border p-8 rounded-3xl flex flex-col justify-between shadow-sm space-y-6">
+              <SpotlightCard className="h-full bg-surface hairline-border p-8 rounded-3xl flex flex-col justify-between shadow-sm space-y-6">
                 <div className="flex -space-x-2">
                   {[1, 2, 3, 4].map((n) => (
                     <div
                       key={n}
-                      className="h-8 w-8 rounded-full ring-2 ring-white bg-[#1d1d1f] text-[10px] font-subline flex items-center justify-center text-white font-medium"
+                      className="h-8 w-8 rounded-full ring-2 ring-surface bg-ink-solid text-[10px] font-subline flex items-center justify-center text-white font-medium"
                     >
                       0{n}
                     </div>
@@ -67,10 +67,10 @@ export function AzentosPhilosophySection() {
                 </div>
 
                 <div>
-                  <div className="font-headline text-4xl font-semibold text-[#1d1d1f]">
+                  <div className="font-headline text-4xl font-semibold text-ink">
                     56M+
                   </div>
-                  <div className="font-subline text-[13px] text-[#86868b] font-medium mt-1">
+                  <div className="font-subline text-[13px] text-ink-3 font-medium mt-1">
                     Drapes Calculated
                   </div>
                 </div>
@@ -79,23 +79,23 @@ export function AzentosPhilosophySection() {
 
             {/* Card 3: 10+ Awards */}
             <div className="reveal-child">
-              <SpotlightCard className="h-full bg-white hairline-border p-8 rounded-3xl flex flex-col justify-between shadow-sm space-y-6">
+              <SpotlightCard className="h-full bg-surface hairline-border p-8 rounded-3xl flex flex-col justify-between shadow-sm space-y-6">
                 <div className="flex justify-between items-start">
                   <div>
-                    <div className="font-headline text-4xl font-semibold text-[#1d1d1f]">
+                    <div className="font-headline text-4xl font-semibold text-ink">
                       10+
                     </div>
-                    <div className="font-subline text-[13px] text-[#86868b] font-medium mt-1">
+                    <div className="font-subline text-[13px] text-ink-3 font-medium mt-1">
                       Tech Awards
                     </div>
                   </div>
 
-                  <div className="p-2.5 rounded-full bg-[#fbfbfd] border border-black/5">
-                    <Award className="w-4 h-4 text-[#86868b]" />
+                  <div className="p-2.5 rounded-full bg-page-2 border border-line/5">
+                    <Award className="w-4 h-4 text-ink-3" />
                   </div>
                 </div>
 
-                <p className="font-subline text-[13px] text-[#86868b] leading-relaxed">
+                <p className="font-subline text-[13px] text-ink-3 leading-relaxed">
                   Best Neural Atelier 2026 for sub-3 second optical dress resolution.
                 </p>
               </SpotlightCard>
@@ -106,7 +106,7 @@ export function AzentosPhilosophySection() {
               <SpotlightCard
                 spotlightColor="rgba(255, 255, 255, 0.1)"
                 onClick={() => playMicroClick(1400, 0.04)}
-                className="h-full bg-[#1d1d1f] text-white p-6 rounded-3xl flex flex-col items-center justify-between text-center shadow-lg group cursor-pointer"
+                className="h-full bg-ink-solid text-white p-6 rounded-3xl flex flex-col items-center justify-between text-center shadow-lg group cursor-pointer"
               >
                 <div className="w-full flex justify-end">
                   <ArrowUpRight className="w-4 h-4 text-white/50 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />

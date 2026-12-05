@@ -163,7 +163,7 @@ export function MyLooksPage() {
     : null;
 
   return (
-    <div className="min-h-screen bg-[#f5f6f9] text-[#111218] selection:bg-accent/20 font-subline">
+    <div className="min-h-screen bg-page text-ink selection:bg-accent/20 font-subline">
       <title>My Looks · WearLens</title>
 
       <Navigation onTryOn={() => setTryOnOpen(true)} />
@@ -172,11 +172,11 @@ export function MyLooksPage() {
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
           <div className="space-y-3 max-w-xl">
             <div className="text-[13px] font-medium text-accent-ink">My Looks</div>
-            <h1 className="font-headline text-4xl sm:text-6xl font-bold tracking-tight text-[#1d1d1f] leading-[1.05]">
+            <h1 className="font-headline text-4xl sm:text-6xl font-bold tracking-tight text-ink leading-[1.05]">
               Every snapshot, <br className="hidden sm:block" />
               in one place.
             </h1>
-            <p className="text-[15px] sm:text-[17px] text-[#6e6e73] leading-relaxed">
+            <p className="text-[15px] sm:text-[17px] text-ink-2 leading-relaxed">
               Pick two to compare them side by side. Your looks stay in this browser and are never uploaded.
             </p>
           </div>
@@ -185,7 +185,7 @@ export function MyLooksPage() {
               onClick={() => {
                 if (window.confirm('Delete all your saved looks?')) clearLooks();
               }}
-              className="self-start md:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hairline-border-dark text-[13px] text-[#6e6e73] hover:text-[#1d1d1f] font-medium cursor-pointer"
+              className="self-start md:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface hairline-border-dark text-[13px] text-ink-2 hover:text-ink font-medium cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
               Clear all
@@ -196,21 +196,21 @@ export function MyLooksPage() {
         {looks === null ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6" aria-busy="true">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="aspect-[4/3] rounded-3xl bg-black/[0.04] animate-pulse" />
+              <div key={i} className="aspect-[4/3] rounded-3xl bg-line/[0.04] animate-pulse" />
             ))}
           </div>
         ) : looks.length === 0 ? (
-          <div className="rounded-3xl bg-white hairline-border py-20 px-6 flex flex-col items-center text-center gap-4">
+          <div className="rounded-3xl bg-surface hairline-border py-20 px-6 flex flex-col items-center text-center gap-4">
             <div className="w-14 h-14 rounded-full bg-accent-soft flex items-center justify-center">
               <Images className="w-6 h-6 text-accent-ink" />
             </div>
-            <div className="font-headline text-2xl font-bold text-[#1d1d1f]">No looks yet</div>
-            <p className="text-[15px] text-[#6e6e73] max-w-sm leading-relaxed">
-              Start a live try-on and tap <span className="font-medium text-[#1d1d1f]">Snapshot</span>. Every photo you take is saved here.
+            <div className="font-headline text-2xl font-bold text-ink">No looks yet</div>
+            <p className="text-[15px] text-ink-2 max-w-sm leading-relaxed">
+              Start a live try-on and tap <span className="font-medium text-ink">Snapshot</span>. Every photo you take is saved here.
             </p>
             <a
               href="/try-on/"
-              className="mt-2 inline-flex items-center gap-2 px-6 py-3 bg-[#1d1d1f] hover:bg-black text-white text-[14px] font-medium rounded-full transition-colors"
+              className="mt-2 inline-flex items-center gap-2 px-6 py-3 bg-ink-solid hover:bg-ink-solid-hover text-white text-[14px] font-medium rounded-full transition-colors"
             >
               <Sparkles className="w-4 h-4 text-accent" />
               Go to the shop
@@ -228,7 +228,7 @@ export function MyLooksPage() {
                     aria-pressed={isSelected}
                     aria-label={`Select ${product.name} look to compare`}
                     className={`relative rounded-3xl overflow-hidden bg-black ring-4 transition-all cursor-pointer ${
-                      isSelected ? 'ring-accent' : 'ring-transparent hover:ring-black/10'
+                      isSelected ? 'ring-accent' : 'ring-transparent hover:ring-line/10'
                     }`}
                   >
                     {urls[look.id] && (
@@ -246,29 +246,29 @@ export function MyLooksPage() {
                     {product.href ? (
                       <a
                         href={product.href}
-                        className="block font-medium text-[14px] sm:text-[15px] text-[#1d1d1f] hover:underline leading-snug"
+                        className="block font-medium text-[14px] sm:text-[15px] text-ink hover:underline leading-snug"
                       >
                         {product.name}
                       </a>
                     ) : (
-                      <div className="font-medium text-[14px] sm:text-[15px] text-[#1d1d1f] leading-snug">{product.name}</div>
+                      <div className="font-medium text-[14px] sm:text-[15px] text-ink leading-snug">{product.name}</div>
                     )}
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between sm:gap-2 mt-0.5">
-                      <div className="text-[12px] text-[#86868b] whitespace-nowrap">{formatWhen(look.createdAt)}</div>
+                      <div className="text-[12px] text-ink-3 whitespace-nowrap">{formatWhen(look.createdAt)}</div>
                       <div className="flex -ml-2 sm:ml-0 sm:-mr-2 shrink-0">
-                        <ShareButton look={look} className="hover:bg-black/5 text-[#6e6e73] hover:text-[#1d1d1f]" />
+                        <ShareButton look={look} className="hover:bg-line/5 text-ink-2 hover:text-ink" />
                         <a
                           href={urls[look.id]}
                           download={`wearlens-${product.file}.jpg`}
                           aria-label={`Download ${product.name} look`}
-                          className="p-2 rounded-full hover:bg-black/5 text-[#6e6e73] hover:text-[#1d1d1f] transition-colors"
+                          className="p-2 rounded-full hover:bg-line/5 text-ink-2 hover:text-ink transition-colors"
                         >
                           <Download className="w-4 h-4" />
                         </a>
                         <button
                           onClick={() => deleteLook(look.id)}
                           aria-label={`Delete ${product.name} look`}
-                          className="p-2 rounded-full hover:bg-black/5 text-[#6e6e73] hover:text-[#1d1d1f] transition-colors cursor-pointer"
+                          className="p-2 rounded-full hover:bg-line/5 text-ink-2 hover:text-ink transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -285,7 +285,7 @@ export function MyLooksPage() {
       {/* Compare bar: appears once looks are selected */}
       {looks && looks.length > 1 && (
         <div className="fixed bottom-5 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
-          <div className="pointer-events-auto flex items-center gap-3 pl-5 pr-2 py-2 rounded-full bg-[#1d1d1f] text-white shadow-2xl">
+          <div className="pointer-events-auto flex items-center gap-3 pl-5 pr-2 py-2 rounded-full bg-ink-solid text-white shadow-2xl">
             <span className="text-[13px] text-white/70 whitespace-nowrap">{selected.length} of 2 selected</span>
             <button
               onClick={() => setComparing(true)}

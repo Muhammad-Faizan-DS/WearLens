@@ -2,6 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Set the theme before the page renders (see src/data/theme.ts).
+      try {
+        var t = localStorage.getItem('wearlens-theme');
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f6f9" />
     <!-- <title> and description are rendered by BehindTheScenesPage. -->
@@ -9,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-[#f5f6f9] text-[#1d1d1f] antialiased">
+  <body class="bg-page text-ink antialiased">
     <div id="root"></div>
     <script type="module" src="/src/behind.tsx"></script>
   </body>

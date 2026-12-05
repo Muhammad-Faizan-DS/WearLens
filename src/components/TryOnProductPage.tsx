@@ -56,7 +56,7 @@ export function TryOnProductPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f6f9] text-[#111218] selection:bg-accent/20 selection:text-[#0a0a0f] font-subline">
+    <div className="min-h-screen bg-page text-ink selection:bg-accent/20 selection:text-ink font-subline">
       <title>{`${product.name} — Try On · WearLens`}</title>
       <meta name="description" content={product.description} />
       <meta property="og:title" content={product.name} />
@@ -68,12 +68,12 @@ export function TryOnProductPage() {
 
       <main className="max-w-7xl mx-auto px-6 pt-28 pb-24">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 whitespace-nowrap text-[13px] text-[#86868b] font-medium">
-          <a href="/" className="hover:text-[#1d1d1f] transition-colors">WearLens</a>
-          <span className="text-black/20">/</span>
-          <a href="/try-on/" className="hover:text-[#1d1d1f] transition-colors">Try-On Shop</a>
-          <span className="text-black/20">/</span>
-          <span className="min-w-0 text-[#1d1d1f] truncate">{product.name}</span>
+        <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 whitespace-nowrap text-[13px] text-ink-3 font-medium">
+          <a href="/" className="hover:text-ink transition-colors">WearLens</a>
+          <span className="text-line/20">/</span>
+          <a href="/try-on/" className="hover:text-ink transition-colors">Try-On Shop</a>
+          <span className="text-line/20">/</span>
+          <span className="min-w-0 text-ink truncate">{product.name}</span>
         </nav>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
@@ -100,28 +100,28 @@ export function TryOnProductPage() {
             <div className="lg:sticky lg:top-28 space-y-8">
               <div className="space-y-3">
                 <div className="text-[13px] text-accent-ink font-medium">{product.category}</div>
-                <h1 className="font-headline text-4xl sm:text-5xl font-bold tracking-tight text-[#1d1d1f] leading-tight text-balance">
+                <h1 className="font-headline text-4xl sm:text-5xl font-bold tracking-tight text-ink leading-tight text-balance">
                   {product.name}
                 </h1>
-                <div className="font-headline text-2xl font-medium text-[#1d1d1f]">{formatPrice(product)}</div>
-                <p className="text-[15px] sm:text-[17px] text-[#86868b] leading-relaxed">{product.description}</p>
+                <div className="font-headline text-2xl font-medium text-ink">{formatPrice(product)}</div>
+                <p className="text-[15px] sm:text-[17px] text-ink-3 leading-relaxed">{product.description}</p>
               </div>
 
               {/* Colour */}
               <div className="flex items-center gap-3 text-[13px]">
                 <span
-                  className="w-5 h-5 rounded-full ring-1 ring-black/10"
+                  className="w-5 h-5 rounded-full ring-1 ring-line/10"
                   style={{ backgroundColor: product.colorHex }}
                 />
-                <span className="text-[#86868b]">Colour</span>
-                <span className="text-[#1d1d1f] font-medium">{product.colorName}</span>
+                <span className="text-ink-3">Colour</span>
+                <span className="text-ink font-medium">{product.colorName}</span>
               </div>
 
               {/* Size */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-[13px]">
-                  <span className="text-[#86868b]">Size</span>
-                  <span className="text-[#1d1d1f] font-medium">{size}</span>
+                  <span className="text-ink-3">Size</span>
+                  <span className="text-ink font-medium">{size}</span>
                 </div>
                 <div className="grid grid-cols-6 gap-2">
                   {SIZES.map((s) => (
@@ -131,8 +131,8 @@ export function TryOnProductPage() {
                       aria-pressed={size === s}
                       className={`py-2.5 rounded-xl text-[13px] font-medium border transition-colors cursor-pointer ${
                         size === s
-                          ? 'bg-[#1d1d1f] text-white border-[#1d1d1f]'
-                          : 'bg-white text-[#1d1d1f] border-black/10 hover:border-black/30'
+                          ? 'bg-ink-solid text-white border-ink-solid dark:border-accent'
+                          : 'bg-surface text-ink border-line/10 hover:border-line/30'
                       }`}
                     >
                       {s}
@@ -145,7 +145,7 @@ export function TryOnProductPage() {
               <div className="space-y-3">
                 <button
                   onClick={openTryOn}
-                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 bg-[#1d1d1f] hover:bg-[#000000] text-white text-[15px] font-medium rounded-full transition-all shadow-sm active:scale-[0.98] cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 bg-ink-solid hover:bg-ink-solid-hover text-white text-[15px] font-medium rounded-full transition-all shadow-sm active:scale-[0.98] cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4 text-accent" />
                   <span>Try it on live</span>
@@ -153,7 +153,7 @@ export function TryOnProductPage() {
 
                 <button
                   onClick={addToBag}
-                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] text-[15px] font-medium rounded-full hairline-border-dark transition-colors shadow-sm active:scale-[0.98] cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 bg-surface hover:bg-surface-2 text-ink text-[15px] font-medium rounded-full hairline-border-dark transition-colors shadow-sm active:scale-[0.98] cursor-pointer"
                 >
                   {added ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
                   <span>{added ? 'Added to bag' : 'Add to bag'}</span>
@@ -162,20 +162,20 @@ export function TryOnProductPage() {
                   {added ? `${product.name}, size ${size}, added to bag` : ''}
                 </p>
 
-                <p className="text-[12px] text-[#86868b] text-center leading-relaxed">
+                <p className="text-[12px] text-ink-3 text-center leading-relaxed">
                   See it on you in real time with your camera. Live try-on powered by Decart.
                 </p>
               </div>
 
               {/* Details */}
-              <div className="border-t border-black/[0.08] divide-y divide-black/[0.08]">
+              <div className="border-t border-line/[0.08] divide-y divide-line/[0.08]">
                 {product.details.map((detail) => (
                   <details key={detail.title} className="group py-4">
-                    <summary className="flex items-center justify-between cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[15px] font-medium text-[#1d1d1f]">
+                    <summary className="flex items-center justify-between cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[15px] font-medium text-ink">
                       {detail.title}
-                      <ChevronDown className="w-4 h-4 text-[#86868b] transition-transform group-open:rotate-180" />
+                      <ChevronDown className="w-4 h-4 text-ink-3 transition-transform group-open:rotate-180" />
                     </summary>
-                    <p className="pt-3 text-[13px] text-[#86868b] leading-relaxed">{detail.body}</p>
+                    <p className="pt-3 text-[13px] text-ink-3 leading-relaxed">{detail.body}</p>
                   </details>
                 ))}
               </div>
@@ -185,7 +185,7 @@ export function TryOnProductPage() {
 
         {/* More to try on */}
         <section className="mt-24 space-y-8">
-          <h2 className="font-headline text-2xl sm:text-3xl font-semibold tracking-tight text-[#1d1d1f]">
+          <h2 className="font-headline text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
             More to try on
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
@@ -202,8 +202,8 @@ export function TryOnProductPage() {
                   />
                 </div>
                 <div className="flex items-baseline justify-between gap-3 text-[15px]">
-                  <span className="font-medium text-[#1d1d1f]">{p.name}</span>
-                  <span className="text-[#86868b] shrink-0">{formatPrice(p)}</span>
+                  <span className="font-medium text-ink">{p.name}</span>
+                  <span className="text-ink-3 shrink-0">{formatPrice(p)}</span>
                 </div>
               </a>
             ))}

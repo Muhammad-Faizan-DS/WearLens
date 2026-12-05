@@ -493,21 +493,21 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
         className={
           presenting
             ? 'w-full h-full flex flex-col overflow-hidden bg-[#0b0b0d] text-white'
-            : 'w-full h-full sm:h-auto max-w-5xl sm:max-h-full overflow-y-auto bg-[#fbfbfd] sm:rounded-3xl shadow-2xl'
+            : 'w-full h-full sm:h-auto max-w-5xl sm:max-h-full overflow-y-auto bg-page-2 sm:rounded-3xl shadow-2xl'
         }
       >
         {/* Header */}
         <div
           className={`flex items-center justify-between px-5 sm:px-6 py-3 sm:py-4 border-b ${
-            presenting ? 'border-white/10' : 'border-black/5'
+            presenting ? 'border-white/10' : 'border-line/5'
           }`}
         >
           <div>
-            <div className={`font-headline text-[17px] font-semibold ${presenting ? 'flex items-center gap-2 text-white' : 'text-[#1d1d1f]'}`}>
+            <div className={`font-headline text-[17px] font-semibold ${presenting ? 'flex items-center gap-2 text-white' : 'text-ink'}`}>
               {presenting && <span className="w-2 h-2 rounded-full bg-accent" />}
               {presenting ? 'WearLens · Live try-on' : 'Live try-on'}
             </div>
-            <div className={`hidden sm:block text-[13px] ${presenting ? 'text-white/50' : 'text-[#86868b]'}`}>
+            <div className={`hidden sm:block text-[13px] ${presenting ? 'text-white/50' : 'text-ink-3'}`}>
               {presenting ? 'Press P or Esc to leave presentation mode' : 'See it on you, in real time'}
             </div>
           </div>
@@ -517,18 +517,18 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               aria-pressed={presenting}
               title={presenting ? 'Leave presentation mode (P)' : 'Presentation mode (P)'}
               className={`hidden lg:inline-flex items-center gap-2 px-3 py-2 rounded-full text-[13px] font-medium transition-colors cursor-pointer ${
-                presenting ? 'text-white/70 hover:text-white hover:bg-white/10' : 'text-[#6e6e73] hover:text-[#1d1d1f] hover:bg-black/5'
+                presenting ? 'text-white/70 hover:text-white hover:bg-white/10' : 'text-ink-2 hover:text-ink hover:bg-line/5'
               }`}
             >
               {presenting ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
               {presenting ? 'Exit' : 'Present'}
-              <kbd className={`px-1.5 rounded text-[11px] font-mono ${presenting ? 'bg-white/10' : 'bg-black/5'}`}>P</kbd>
+              <kbd className={`px-1.5 rounded text-[11px] font-mono ${presenting ? 'bg-white/10' : 'bg-line/5'}`}>P</kbd>
             </button>
             <button
               onClick={onClose}
               aria-label="Close try-on"
               className={`p-2 rounded-full transition-colors cursor-pointer ${
-                presenting ? 'hover:bg-white/10 text-white/60 hover:text-white' : 'hover:bg-black/5 text-[#86868b] hover:text-[#1d1d1f]'
+                presenting ? 'hover:bg-white/10 text-white/60 hover:text-white' : 'hover:bg-line/5 text-ink-3 hover:text-ink'
               }`}
             >
               <X className="w-5 h-5" />
@@ -733,15 +733,15 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
           {/* Garment picker: on phones the shirt strip comes first, right under the video */}
           <div className={presenting ? 'shrink-0 flex items-center justify-between gap-8' : 'flex flex-col gap-3 sm:gap-4'}>
             <div className={presenting ? 'min-w-0' : 'order-2 lg:order-1 flex items-baseline justify-between gap-3 lg:block'}>
-              <div className={`text-[12px] font-medium mb-1 ${presenting ? 'text-white/50' : 'hidden lg:block text-[#86868b]'}`}>Trying on</div>
+              <div className={`text-[12px] font-medium mb-1 ${presenting ? 'text-white/50' : 'hidden lg:block text-ink-3'}`}>Trying on</div>
               <div
                 className={`font-headline font-semibold leading-snug ${
-                  presenting ? 'text-3xl xl:text-4xl text-white' : 'text-[17px] text-[#1d1d1f]'
+                  presenting ? 'text-3xl xl:text-4xl text-white' : 'text-[17px] text-ink'
                 }`}
               >
                 {garment.name}
               </div>
-              <div className={`shrink-0 ${presenting ? 'text-[18px] text-white/60 mt-1' : 'text-[13px] text-[#86868b]'}`}>{garment.detail}</div>
+              <div className={`shrink-0 ${presenting ? 'text-[18px] text-white/60 mt-1' : 'text-[13px] text-ink-3'}`}>{garment.detail}</div>
             </div>
 
             <div
@@ -758,7 +758,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
                   aria-pressed={g.key === garment.key}
                   aria-label={`Try on ${g.name}`}
                   className={`rounded-xl overflow-hidden bg-[#f3f3f5] border-2 transition-colors cursor-pointer ${
-                    g.key === garment.key ? 'border-accent' : presenting ? 'border-transparent hover:border-white/40' : 'border-transparent hover:border-black/20'
+                    g.key === garment.key ? 'border-accent' : presenting ? 'border-transparent hover:border-white/40' : 'border-transparent hover:border-line/20'
                   }`}
                 >
                   <img src={g.thumb} alt="" width={1200} height={1500} className="block w-full h-auto" />
@@ -802,7 +802,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   aria-label="Try on your own top: upload a photo"
-                  className="lg:col-span-2 rounded-xl border-2 border-dashed border-black/15 hover:border-accent hover:bg-accent-soft/60 text-[#6e6e73] hover:text-accent-ink flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 p-1 lg:py-3 transition-colors cursor-pointer"
+                  className="lg:col-span-2 rounded-xl border-2 border-dashed border-line/15 hover:border-accent hover:bg-accent-soft/60 text-ink-2 hover:text-accent-ink flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 p-1 lg:py-3 transition-colors cursor-pointer"
                 >
                   <ImagePlus className="w-5 h-5 shrink-0" />
                   <span className="text-[10px] lg:text-[13px] font-medium leading-tight text-center">
@@ -828,11 +828,11 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
                   maxLength={80}
                   placeholder="What is it? e.g. red hoodie"
                   aria-label="Describe your top (optional)"
-                  className="flex-1 min-w-0 px-4 py-2.5 rounded-full bg-white hairline-border-dark text-[13px] text-[#1d1d1f] placeholder:text-[#a1a1a6] focus:outline-none focus:ring-2 focus:ring-accent/40"
+                  className="flex-1 min-w-0 px-4 py-2.5 rounded-full bg-surface hairline-border-dark text-[13px] text-ink placeholder:text-ink-4 focus:outline-none focus:ring-2 focus:ring-accent/40"
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2.5 rounded-full bg-[#1d1d1f] hover:bg-black text-white text-[13px] font-medium cursor-pointer"
+                  className="px-4 py-2.5 rounded-full bg-ink-solid hover:bg-ink-solid-hover text-white text-[13px] font-medium cursor-pointer"
                 >
                   Apply
                 </button>
@@ -848,7 +848,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
             {!presenting && live && (
               <button
                 onClick={() => finish('Session ended.')}
-                className="order-3 w-full px-5 py-3 bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] text-[14px] font-medium rounded-full hairline-border-dark transition-colors cursor-pointer"
+                className="order-3 w-full px-5 py-3 bg-surface hover:bg-surface-2 text-ink text-[14px] font-medium rounded-full hairline-border-dark transition-colors cursor-pointer"
               >
                 End session
               </button>
@@ -864,7 +864,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               </a>
             )}
 
-            <p className={presenting ? 'hidden' : 'order-4 text-[11px] text-[#86868b] leading-relaxed mt-auto'}>
+            <p className={presenting ? 'hidden' : 'order-4 text-[11px] text-ink-3 leading-relaxed mt-auto'}>
               Your {source === 'photo' ? 'photo' : 'camera video'} is streamed to Decart to render the try-on. Sessions stop after {SESSION_LIMIT_SECONDS / 60} minutes.
             </p>
           </div>

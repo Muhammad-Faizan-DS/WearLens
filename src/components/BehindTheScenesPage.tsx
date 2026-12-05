@@ -115,7 +115,7 @@ export function BehindTheScenesPage() {
   const closeTryOn = useCallback(() => setTryOnOpen(false), []);
 
   return (
-    <div className="min-h-screen bg-[#f5f6f9] text-[#111218] selection:bg-accent/20 font-subline">
+    <div className="min-h-screen bg-page text-ink selection:bg-accent/20 font-subline">
       <title>Behind the scenes · WearLens</title>
       <meta name="description" content="How WearLens works: live virtual try-on over WebRTC, what stays private, and the stack it's built with." />
 
@@ -125,10 +125,10 @@ export function BehindTheScenesPage() {
         {/* Intro */}
         <header className="max-w-3xl space-y-5">
           <div className="text-[13px] font-medium text-accent-ink">Behind the scenes</div>
-          <h1 className="font-headline text-[40px] sm:text-6xl md:text-7xl font-bold tracking-tight text-[#1d1d1f] leading-[1.02] text-balance">
+          <h1 className="font-headline text-[40px] sm:text-6xl md:text-7xl font-bold tracking-tight text-ink leading-[1.02] text-balance">
             How a shirt ends up on you<span className="text-accent">.</span>
           </h1>
-          <p className="text-[16px] sm:text-[19px] text-[#6e6e73] leading-relaxed max-w-2xl">
+          <p className="text-[16px] sm:text-[19px] text-ink-2 leading-relaxed max-w-2xl">
             WearLens streams your camera to an AI model that redraws you wearing the garment, live. Here is how the pieces
             fit together, what stays private, and the choices behind the design.
           </p>
@@ -140,17 +140,17 @@ export function BehindTheScenesPage() {
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr_auto_1fr] items-stretch gap-3 lg:gap-4">
             {NODES.map(({ icon: Icon, title, body }, i) => (
               <div key={title} className="contents">
-                <div className="rounded-3xl bg-white hairline-border p-6 sm:p-7 flex flex-col gap-4 shadow-sm">
+                <div className="rounded-3xl bg-surface hairline-border p-6 sm:p-7 flex flex-col gap-4 shadow-sm">
                   <div className="w-12 h-12 rounded-2xl bg-accent-soft flex items-center justify-center">
                     <Icon className="w-5 h-5 text-accent-ink" />
                   </div>
                   <div>
-                    <h3 className="font-headline text-[20px] font-bold text-[#1d1d1f]">{title}</h3>
-                    <p className="text-[14px] text-[#6e6e73] leading-relaxed mt-1.5">{body}</p>
+                    <h3 className="font-headline text-[20px] font-bold text-ink">{title}</h3>
+                    <p className="text-[14px] text-ink-2 leading-relaxed mt-1.5">{body}</p>
                   </div>
                 </div>
                 {i < NODES.length - 1 && (
-                  <div className="flex lg:flex-col items-center justify-center gap-2 py-1 text-[11px] font-medium text-[#86868b]">
+                  <div className="flex lg:flex-col items-center justify-center gap-2 py-1 text-[11px] font-medium text-ink-3">
                     <ArrowDown className="w-4 h-4 text-accent lg:hidden" />
                     <ArrowRight className="w-4 h-4 text-accent hidden lg:block" />
                     <span className="lg:max-w-[84px] lg:text-center">{i === 0 ? 'asks for a 60s token' : 'creates the token'}</span>
@@ -159,7 +159,7 @@ export function BehindTheScenesPage() {
               </div>
             ))}
           </div>
-          <div className="rounded-3xl bg-[#1d1d1f] text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+          <div className="rounded-3xl bg-ink-solid text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
             <div className="shrink-0 w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center">
               <Zap className="w-5 h-5 text-accent" />
             </div>
@@ -176,15 +176,15 @@ export function BehindTheScenesPage() {
           <div className="lg:col-span-4">
             <SectionTitle id="bts-steps" kicker="Step by step" title="One try-on, from tap to photo" />
           </div>
-          <ol className="lg:col-span-8 relative space-y-8 before:absolute before:left-[19px] before:top-2 before:bottom-2 before:w-px before:bg-black/10">
+          <ol className="lg:col-span-8 relative space-y-8 before:absolute before:left-[19px] before:top-2 before:bottom-2 before:w-px before:bg-line/10">
             {STEPS.map(({ title, body }, i) => (
               <li key={title} className="relative flex gap-5">
-                <div className="relative shrink-0 w-10 h-10 rounded-full bg-white hairline-border-dark shadow-sm flex items-center justify-center font-mono text-[13px] font-semibold text-accent-ink">
+                <div className="relative shrink-0 w-10 h-10 rounded-full bg-surface hairline-border-dark shadow-sm flex items-center justify-center font-mono text-[13px] font-semibold text-accent-ink">
                   {i + 1}
                 </div>
                 <div className="pt-1.5">
-                  <h3 className="font-headline text-[19px] font-bold text-[#1d1d1f] leading-snug">{title}</h3>
-                  <p className="text-[15px] text-[#6e6e73] leading-relaxed mt-1">{body}</p>
+                  <h3 className="font-headline text-[19px] font-bold text-ink leading-snug">{title}</h3>
+                  <p className="text-[15px] text-ink-2 leading-relaxed mt-1">{body}</p>
                 </div>
               </li>
             ))}
@@ -196,16 +196,16 @@ export function BehindTheScenesPage() {
           <SectionTitle id="bts-privacy" kicker="Privacy" title="What goes where" icon={ShieldCheck} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {PRIVACY.map(({ icon: Icon, title, where, body }) => (
-              <div key={title} className="rounded-3xl bg-white hairline-border p-6 flex gap-4">
-                <div className="shrink-0 w-11 h-11 rounded-2xl bg-[#f3f3f5] flex items-center justify-center">
-                  <Icon className="w-5 h-5 text-[#1d1d1f]" />
+              <div key={title} className="rounded-3xl bg-surface hairline-border p-6 flex gap-4">
+                <div className="shrink-0 w-11 h-11 rounded-2xl bg-surface-2 flex items-center justify-center">
+                  <Icon className="w-5 h-5 text-ink" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h3 className="font-headline text-[18px] font-bold text-[#1d1d1f]">{title}</h3>
+                    <h3 className="font-headline text-[18px] font-bold text-ink">{title}</h3>
                     <span className="px-2.5 py-1 rounded-full bg-accent-soft text-accent-ink text-[11px] font-semibold">{where}</span>
                   </div>
-                  <p className="text-[14px] text-[#6e6e73] leading-relaxed mt-1.5">{body}</p>
+                  <p className="text-[14px] text-ink-2 leading-relaxed mt-1.5">{body}</p>
                 </div>
               </div>
             ))}
@@ -217,11 +217,11 @@ export function BehindTheScenesPage() {
           <SectionTitle id="bts-stack" kicker="The stack" title="What it's built with" icon={Layers} />
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {STACK.map(({ icon: Icon, name, use }) => (
-              <li key={name} className="rounded-3xl bg-white hairline-border p-5 sm:p-6 space-y-3">
+              <li key={name} className="rounded-3xl bg-surface hairline-border p-5 sm:p-6 space-y-3">
                 <Icon className="w-5 h-5 text-accent" />
                 <div>
-                  <div className="font-medium text-[15px] text-[#1d1d1f]">{name}</div>
-                  <div className="text-[13px] text-[#6e6e73] leading-relaxed mt-0.5">{use}</div>
+                  <div className="font-medium text-[15px] text-ink">{name}</div>
+                  <div className="text-[13px] text-ink-2 leading-relaxed mt-0.5">{use}</div>
                 </div>
               </li>
             ))}
@@ -234,29 +234,29 @@ export function BehindTheScenesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
             {DECISIONS.map(({ title, body }, i) => (
               <div key={title} className="space-y-2">
-                <div className="font-mono text-[11px] text-[#86868b]">0{i + 1}</div>
-                <h3 className="font-headline text-[19px] font-bold text-[#1d1d1f] leading-snug">{title}</h3>
-                <p className="text-[14px] text-[#6e6e73] leading-relaxed">{body}</p>
+                <div className="font-mono text-[11px] text-ink-3">0{i + 1}</div>
+                <h3 className="font-headline text-[19px] font-bold text-ink leading-snug">{title}</h3>
+                <p className="text-[14px] text-ink-2 leading-relaxed">{body}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* Credits */}
-        <section aria-labelledby="bts-credits" className="rounded-[32px] bg-white hairline-border p-8 sm:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+        <section aria-labelledby="bts-credits" className="rounded-[32px] bg-surface hairline-border p-8 sm:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
           <div className="space-y-3 max-w-xl">
             <div className="text-[13px] font-medium text-accent-ink">Credits</div>
-            <h2 id="bts-credits" className="font-headline text-3xl sm:text-4xl font-bold tracking-tight text-[#1d1d1f]">
+            <h2 id="bts-credits" className="font-headline text-3xl sm:text-4xl font-bold tracking-tight text-ink">
               Built by Muhammad Faizan
             </h2>
-            <p className="text-[15px] text-[#6e6e73] leading-relaxed">
+            <p className="text-[15px] text-ink-2 leading-relaxed">
               Live try-on powered by Decart's Lucy VTON model. 3D shirts rendered with Three.js. Hosted on Vercel.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <button
               onClick={() => setTryOnOpen(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#1d1d1f] hover:bg-black text-white text-[14px] font-medium rounded-full transition-colors cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-ink-solid hover:bg-ink-solid-hover text-white text-[14px] font-medium rounded-full transition-colors cursor-pointer active:scale-95"
             >
               <Sparkles className="w-4 h-4 text-accent" />
               Try it on live
@@ -265,7 +265,7 @@ export function BehindTheScenesPage() {
               href="https://github.com/Muhammad-Faizan-DS/WearLens"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] text-[14px] font-medium rounded-full hairline-border-dark transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-surface hover:bg-surface-2 text-ink text-[14px] font-medium rounded-full hairline-border-dark transition-colors"
             >
               <Github className="w-4 h-4" />
               Source code
@@ -294,7 +294,7 @@ function SectionTitle({ id, kicker, title, icon: Icon }: SectionTitleProps) {
         {Icon && <Icon className="w-4 h-4" />}
         {kicker}
       </div>
-      <h2 id={id} className="font-headline text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-[#1d1d1f] leading-[1.05]">
+      <h2 id={id} className="font-headline text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-ink leading-[1.05]">
         {title}
       </h2>
     </div>
