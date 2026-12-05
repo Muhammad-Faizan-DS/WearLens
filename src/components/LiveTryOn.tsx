@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Download, ImagePlus, Loader2, PersonStanding, RotateCcw, Shirt, Sparkles, Sun, X } from 'lucide-react';
+import { Camera, Download, ImagePlus, Loader2, Share2, PersonStanding, RotateCcw, Shirt, Sparkles, Sun, X } from 'lucide-react';
 import type { RealTimeClient } from '@decartai/sdk';
 import { PRODUCTS, formatPrice, productImages } from '../data/products';
 import { Product } from '../types/fashion';
 import { playMicroClick, playShutterSound } from '../utils/audioFeedback';
 import { CUSTOM_KEY, saveLook } from '../data/looks';
+import { shareLook } from '../utils/shareCard';
 
 // Live virtual try-on with Decart's Lucy VTON model: the shopper's camera is streamed to
 // Decart over WebRTC and comes back with the garment on them. Each session authenticates
@@ -182,6 +183,8 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
   const [snapshot, setSnapshot] = useState<string | null>(null);
   const [flash, setFlash] = useState(false);
   const [snapshotCount, setSnapshotCount] = useState(0);
+  const snapshotBlob = useRef<Blob | null>(null);
+  const [sharing, setSharing] = useState(false);
   const outputRef = useRef<HTMLVideoElement>(null);
   const previewRef = useRef<HTMLVideoElement>(null);
   const session = useRef<{ client: RealTimeClient | null; stream: MediaStream | null; closed: boolean }>({
@@ -363,6 +366,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
       (blob) => {
         if (!blob) return;
         playShutterSound();
+        snapshotBlob.current = blob;
         setSnapshot(URL.createObjectURL(blob));
         setSnapshotCount((n) => n + 1);
         // Also kept in My Looks, so it survives closing the try-on.
@@ -452,6 +456,29 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
                     <Download className="w-3 h-3" />
                     Save
                   </a>
+                  <button
+                    onClick={async () => {
+                      if (!snapshotBlob.current) return;
+                      setSharing(true);
+                      try {
+                        await shareLook({
+                          image: snapshotBlob.current,
+                          name: garment.name,
+                          detail: garment.detail,
+                          file: garment.productSlug ?? 'my-upload',
+                        });
+                      } catch (err) {
+                        console.error('Could not share snapshot', err);
+                      } finally {
+                        setSharing(false);
+                      }
+                    }}
+                    disabled={sharing}
+                    aria-label="Share snapshot as a card"
+                    className="px-2 bg-white border-l border-black/10 text-[#86868b] hover:text-[#1d1d1f] cursor-pointer disabled:cursor-wait"
+                  >
+                    {sharing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Share2 className="w-3 h-3" />}
+                  </button>
                   <button
                     onClick={() => setSnapshot(null)}
                     aria-label="Dismiss snapshot"

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Columns2, Download, Images, Sparkles, Trash2, Trophy, X } from 'lucide-react';
+import { Check, Columns2, Download, Images, Loader2, Share2, Sparkles, Trash2, Trophy, X } from 'lucide-react';
 import { Navigation } from './Navigation';
 import { LiveTryOn } from './LiveTryOn';
 import { ShopFooter } from './ShopFooter';
 import { PRODUCTS, formatPrice, getProduct } from '../data/products';
 import { CUSTOM_KEY, Look, clearLooks, deleteLook, useLookUrls, useLooks } from '../data/looks';
 import { playMicroClick } from '../utils/audioFeedback';
+import { shareLook } from '../utils/shareCard';
 
 // Name, price and shop link for a look. Looks in an uploaded top have no shop page.
 function lookInfo(look: Look) {
@@ -14,6 +15,32 @@ function lookInfo(look: Look) {
   }
   const product = getProduct(look.slug);
   return { name: product.name, detail: formatPrice(product), href: `/try-on/?product=${product.slug}`, file: product.slug };
+}
+
+// Turns a look into a branded share card and opens the share sheet (or downloads it).
+function ShareButton({ look, className = '' }: { look: Look; className?: string }) {
+  const [busy, setBusy] = useState(false);
+  const info = lookInfo(look);
+  return (
+    <button
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await shareLook({ image: look.image, name: info.name, detail: info.detail, file: info.file });
+        } catch (err) {
+          console.error('Could not share look', err);
+        } finally {
+          setBusy(false);
+        }
+      }}
+      disabled={busy}
+      aria-label={`Share ${info.name} look`}
+      title="Share as a card"
+      className={`p-2 rounded-full transition-colors cursor-pointer disabled:cursor-wait ${className}`}
+    >
+      {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share2 className="w-4 h-4" />}
+    </button>
+  );
 }
 
 const formatWhen = (time: number) =>
@@ -92,13 +119,18 @@ function CompareView({ looks, urls, onClose }: CompareViewProps) {
                   <div className="font-medium text-[14px] sm:text-[16px] leading-snug">{product.name}</div>
                   <div className="text-[13px] text-white/55">{product.detail}</div>
                 </div>
-                {picked && product.href && (
-                  <a
+                {picked && (
+                  <div className="flex items-center gap-2">
+                    {product.href && (
+                      <a
                     href={product.href}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-white text-[#1d1d1f] text-[13px] font-medium hover:bg-[#f5f5f7] transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-white text-[#1d1d1f] text-[13px] font-medium hover:bg-[#f5f5f7] transition-colors"
                   >
                     Shop this shirt
                   </a>
+                    )}
+                    <ShareButton look={look} className="bg-white/10 hover:bg-white/20 text-white" />
+                  </div>
                 )}
               </div>
             );
@@ -221,9 +253,10 @@ export function MyLooksPage() {
                     ) : (
                       <div className="font-medium text-[14px] sm:text-[15px] text-[#1d1d1f] leading-snug">{product.name}</div>
                     )}
-                    <div className="flex items-center justify-between gap-2 mt-0.5">
-                      <div className="text-[12px] text-[#86868b]">{formatWhen(look.createdAt)}</div>
-                      <div className="flex -mr-2 shrink-0">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between sm:gap-2 mt-0.5">
+                      <div className="text-[12px] text-[#86868b] whitespace-nowrap">{formatWhen(look.createdAt)}</div>
+                      <div className="flex -ml-2 sm:ml-0 sm:-mr-2 shrink-0">
+                        <ShareButton look={look} className="hover:bg-black/5 text-[#6e6e73] hover:text-[#1d1d1f]" />
                         <a
                           href={urls[look.id]}
                           download={`wearlens-${product.file}.jpg`}
