@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Download, Loader2, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Camera, Download, Loader2, PersonStanding, RotateCcw, Shirt, Sparkles, Sun, X } from 'lucide-react';
 import type { RealTimeClient } from '@decartai/sdk';
 import { PRODUCTS, formatPrice, productImages } from '../data/products';
 import { Product } from '../types/fashion';
@@ -12,6 +12,43 @@ const TRY_ON_MODEL = 'lucy-vton-latest';
 const SESSION_LIMIT_SECONDS = 180; // matches MAX_SESSION_SECONDS in api/realtime-token.ts
 
 type Phase = 'intro' | 'starting' | 'live' | 'ended' | 'error';
+
+// First-time visitors get the three tips below before their camera starts; once they've
+// started a session the intro collapses to a single line.
+const ONBOARDED_KEY = 'wearlens-tryon-onboarded';
+const TIPS = [
+  { icon: PersonStanding, title: 'Step back', body: 'Head and shoulders in frame' },
+  { icon: Sun, title: 'Face the light', body: 'A window or lamp in front of you' },
+  { icon: Shirt, title: 'Tap a shirt', body: 'Switch any time, live' },
+];
+
+function hasOnboarded() {
+  try {
+    return localStorage.getItem(ONBOARDED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+// Dotted head-and-shoulders outline shown while the camera connects, so people line
+// themselves up before the try-on starts. Mirrors the framing the model works best with.
+function FramingGuide() {
+  return (
+    <div className="absolute inset-0 flex items-end justify-center pointer-events-none" aria-hidden="true">
+      <svg viewBox="0 0 200 160" className="w-[94%] sm:w-[70%] max-w-md h-auto mb-[-2px]" fill="none">
+        <ellipse cx="100" cy="48" rx="24" ry="30" stroke="white" strokeOpacity="0.85" strokeWidth="1.6" strokeDasharray="5 5" />
+        <path
+          d="M10 160 C 14 120, 40 104, 72 98 C 82 96, 88 90, 88 82 M112 82 C 112 90, 118 96, 128 98 C 160 104, 186 120, 190 160"
+          stroke="white"
+          strokeOpacity="0.85"
+          strokeWidth="1.6"
+          strokeDasharray="5 5"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
+  );
+}
 
 class TokenError extends Error {
   status: number;
@@ -71,6 +108,7 @@ interface LiveTryOnProps {
 
 export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
   const [phase, setPhase] = useState<Phase>('intro');
+  const [firstVisit] = useState(() => !hasOnboarded());
   const [message, setMessage] = useState('');
   const [garment, setGarment] = useState(product);
   const [hasOutput, setHasOutput] = useState(false);
@@ -131,6 +169,11 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
 
   const start = async () => {
     playMicroClick(1400, 0.04);
+    try {
+      localStorage.setItem(ONBOARDED_KEY, '1');
+    } catch {
+      // Storage unavailable: the tips just show again next time.
+    }
     setPhase('starting');
     setMessage('');
     setHasOutput(false);
@@ -318,29 +361,59 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               </div>
             )}
 
+            {(phase === 'starting' || (live && !hasOutput)) && <FramingGuide />}
+
             {(phase === 'starting' || (live && !hasOutput)) && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white">
-                <Loader2 className="w-7 h-7 animate-spin" />
-                <div className="text-[15px] font-medium">Dressing you in the {garment.name}…</div>
+              <div className="absolute inset-x-0 top-0 flex flex-col items-center gap-1 pt-12 sm:pt-14 text-white text-center px-6">
+                <div className="px-3 py-1.5 rounded-full bg-black/40 backdrop-blur text-[13px] font-medium">Line up with the outline</div>
+              </div>
+            )}
+
+            {(phase === 'starting' || (live && !hasOutput)) && (
+              <div className="absolute inset-x-0 bottom-4 flex justify-center px-4">
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 backdrop-blur text-white text-[13px] font-medium">
+                  <Loader2 className="w-4 h-4 animate-spin text-accent" />
+                  <span>
+                    Dressing you<span className="hidden sm:inline"> in the {garment.name}</span>…
+                  </span>
+                </div>
               </div>
             )}
 
             {phase === 'intro' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 text-white">
-                <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mb-4">
-                  <Camera className="w-5 h-5" />
-                </div>
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-5 sm:px-8 text-white">
                 <div className="font-headline text-2xl sm:text-3xl font-semibold mb-2">See it on you, live</div>
-                <p className="text-[13px] sm:text-[14px] text-white/60 max-w-sm leading-relaxed mb-6">
-                  Stand back so your upper body is in frame, in good light. Take off any thick jacket for the most accurate fit.
-                </p>
+                {firstVisit ? (
+                  <>
+                    <p className="text-[13px] sm:text-[14px] text-white/60 mb-5 sm:mb-7">Three quick tips for the best fit</p>
+                    <ol className="grid grid-cols-3 gap-2 sm:gap-4 w-full max-w-lg mb-6 sm:mb-8">
+                      {TIPS.map(({ icon: Icon, title, body }, i) => (
+                        <li key={title} className="flex flex-col items-center gap-2 rounded-2xl bg-white/[0.06] px-2 py-3 sm:p-4">
+                          <div className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/10 flex items-center justify-center">
+                            <Icon className="w-5 h-5" />
+                            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent text-[10px] font-semibold leading-4">
+                              {i + 1}
+                            </span>
+                          </div>
+                          <div className="text-[13px] sm:text-[14px] font-medium leading-tight">{title}</div>
+                          <div className="hidden sm:block text-[12px] text-white/55 leading-snug">{body}</div>
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                ) : (
+                  <p className="text-[13px] sm:text-[14px] text-white/60 max-w-sm leading-relaxed mb-6">
+                    Step back so your head and shoulders are in frame, facing the light.
+                  </p>
+                )}
                 <button
                   onClick={start}
                   className="inline-flex items-center gap-2 px-6 py-3 bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] text-[15px] font-medium rounded-full transition-colors active:scale-95 cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4 text-accent" />
+                  <Camera className="w-4 h-4 text-accent" />
                   <span>Start camera</span>
                 </button>
+                <p className="mt-4 text-[11px] text-white/40">Your browser will ask to use your camera.</p>
               </div>
             )}
 
