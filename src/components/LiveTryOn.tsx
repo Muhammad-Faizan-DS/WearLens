@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Download, ImageIcon, ImagePlus, Loader2, Share2, PersonStanding, RotateCcw, Shirt, Sparkles, Sun, X } from 'lucide-react';
+import { Camera, Download, ImageIcon, ImagePlus, Loader2, Maximize2, Minimize2, Share2, PersonStanding, RotateCcw, Shirt, Sparkles, Sun, X } from 'lucide-react';
 import type { RealTimeClient } from '@decartai/sdk';
 import { PRODUCTS, formatPrice, productImages } from '../data/products';
 import { Product } from '../types/fashion';
@@ -214,6 +214,12 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
   const outputRef = useRef<HTMLVideoElement>(null);
   const previewRef = useRef<HTMLVideoElement>(null);
   const [source, setSource] = useState<Source>('camera');
+  // Presentation mode (P): full screen, a big video and the shirts in a row underneath, for
+  // demoing on a projector.
+  const [presenting, setPresenting] = useState(false);
+  const presentingRef = useRef(false);
+  presentingRef.current = presenting;
+  const dialogRef = useRef<HTMLDivElement>(null);
   const photo = useRef<Blob | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const session = useRef<{
@@ -256,6 +262,22 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
     };
   }, []);
 
+  // Presentation mode also asks the browser for full screen; leaving full screen (the
+  // browser's own Esc) leaves presentation mode too.
+  useEffect(() => {
+    if (!presenting) return;
+    const el = dialogRef.current;
+    if (el && !document.fullscreenElement) el.requestFullscreen?.().catch(() => undefined);
+    const onChange = () => !document.fullscreenElement && setPresenting(false);
+    // Only start listening once full screen has actually been entered.
+    const timer = window.setTimeout(() => document.addEventListener('fullscreenchange', onChange), 300);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('fullscreenchange', onChange);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    };
+  }, [presenting]);
+
   // Free the previous snapshot's memory when a new one replaces it or the dialog closes.
   useEffect(() => {
     if (!snapshot) return;
@@ -263,7 +285,16 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
   }, [snapshot]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable]');
+      if (e.key === 'Escape') {
+        // Esc leaves presentation mode first, then closes the try-on.
+        if (presentingRef.current) setPresenting(false);
+        else onClose();
+      } else if ((e.key === 'p' || e.key === 'P') && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        setPresenting((on) => !on);
+      }
+    };
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
@@ -452,28 +483,72 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Live try-on"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0b0b0d]/60 backdrop-blur-md sm:p-8"
+      ref={dialogRef}
+      className={`fixed inset-0 z-[60] flex items-center justify-center ${
+        presenting ? 'bg-[#0b0b0d]' : 'bg-[#0b0b0d]/60 backdrop-blur-md sm:p-8'
+      }`}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-full h-full sm:h-auto max-w-5xl sm:max-h-full overflow-y-auto bg-[#fbfbfd] sm:rounded-3xl shadow-2xl">
+      <div
+        className={
+          presenting
+            ? 'w-full h-full flex flex-col overflow-hidden bg-[#0b0b0d] text-white'
+            : 'w-full h-full sm:h-auto max-w-5xl sm:max-h-full overflow-y-auto bg-[#fbfbfd] sm:rounded-3xl shadow-2xl'
+        }
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-3 sm:py-4 border-b border-black/5">
+        <div
+          className={`flex items-center justify-between px-5 sm:px-6 py-3 sm:py-4 border-b ${
+            presenting ? 'border-white/10' : 'border-black/5'
+          }`}
+        >
           <div>
-            <div className="font-headline text-[17px] font-semibold text-[#1d1d1f]">Live try-on</div>
-            <div className="hidden sm:block text-[13px] text-[#86868b]">See it on you, in real time</div>
+            <div className={`font-headline text-[17px] font-semibold ${presenting ? 'flex items-center gap-2 text-white' : 'text-[#1d1d1f]'}`}>
+              {presenting && <span className="w-2 h-2 rounded-full bg-accent" />}
+              {presenting ? 'WearLens · Live try-on' : 'Live try-on'}
+            </div>
+            <div className={`hidden sm:block text-[13px] ${presenting ? 'text-white/50' : 'text-[#86868b]'}`}>
+              {presenting ? 'Press P or Esc to leave presentation mode' : 'See it on you, in real time'}
+            </div>
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Close try-on"
-            className="p-2 rounded-full hover:bg-black/5 text-[#86868b] hover:text-[#1d1d1f] transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setPresenting((on) => !on)}
+              aria-pressed={presenting}
+              title={presenting ? 'Leave presentation mode (P)' : 'Presentation mode (P)'}
+              className={`hidden lg:inline-flex items-center gap-2 px-3 py-2 rounded-full text-[13px] font-medium transition-colors cursor-pointer ${
+                presenting ? 'text-white/70 hover:text-white hover:bg-white/10' : 'text-[#6e6e73] hover:text-[#1d1d1f] hover:bg-black/5'
+              }`}
+            >
+              {presenting ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              {presenting ? 'Exit' : 'Present'}
+              <kbd className={`px-1.5 rounded text-[11px] font-mono ${presenting ? 'bg-white/10' : 'bg-black/5'}`}>P</kbd>
+            </button>
+            <button
+              onClick={onClose}
+              aria-label="Close try-on"
+              className={`p-2 rounded-full transition-colors cursor-pointer ${
+                presenting ? 'hover:bg-white/10 text-white/60 hover:text-white' : 'hover:bg-black/5 text-[#86868b] hover:text-[#1d1d1f]'
+              }`}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-4 sm:gap-5 p-4 sm:p-6">
+        <div
+          className={
+            presenting
+              ? 'flex-1 min-h-0 flex flex-col gap-5 p-5 sm:p-6'
+              : 'grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-4 sm:gap-5 p-4 sm:p-6'
+          }
+        >
           {/* Stage */}
-          <div className="relative w-full aspect-[3/4] max-h-[56svh] sm:max-h-none sm:aspect-video rounded-2xl overflow-hidden bg-[#111113]">
+          <div
+            className={`relative w-full overflow-hidden bg-[#111113] ${
+              presenting ? 'flex-1 min-h-0 rounded-3xl' : 'aspect-[3/4] max-h-[56svh] sm:max-h-none sm:aspect-video rounded-2xl'
+            }`}
+          >
             <video ref={outputRef} autoPlay playsInline muted className="absolute inset-0 w-full h-full object-cover" />
             {/* Raw camera: fills the stage until the try-on stream arrives, then shrinks to a corner */}
             <video
@@ -656,14 +731,26 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
           </div>
 
           {/* Garment picker: on phones the shirt strip comes first, right under the video */}
-          <div className="flex flex-col gap-3 sm:gap-4">
-            <div className="order-2 lg:order-1 flex items-baseline justify-between gap-3 lg:block">
-              <div className="hidden lg:block text-[12px] text-[#86868b] font-medium mb-1">Trying on</div>
-              <div className="font-headline text-[17px] font-semibold text-[#1d1d1f] leading-snug">{garment.name}</div>
-              <div className="text-[13px] text-[#86868b] shrink-0">{garment.detail}</div>
+          <div className={presenting ? 'shrink-0 flex items-center justify-between gap-8' : 'flex flex-col gap-3 sm:gap-4'}>
+            <div className={presenting ? 'min-w-0' : 'order-2 lg:order-1 flex items-baseline justify-between gap-3 lg:block'}>
+              <div className={`text-[12px] font-medium mb-1 ${presenting ? 'text-white/50' : 'hidden lg:block text-[#86868b]'}`}>Trying on</div>
+              <div
+                className={`font-headline font-semibold leading-snug ${
+                  presenting ? 'text-3xl xl:text-4xl text-white' : 'text-[17px] text-[#1d1d1f]'
+                }`}
+              >
+                {garment.name}
+              </div>
+              <div className={`shrink-0 ${presenting ? 'text-[18px] text-white/60 mt-1' : 'text-[13px] text-[#86868b]'}`}>{garment.detail}</div>
             </div>
 
-            <div className="order-1 lg:order-2 grid grid-cols-5 lg:grid-cols-2 gap-2">
+            <div
+              className={
+                presenting
+                  ? 'shrink-0 grid grid-cols-4 gap-3 w-[min(440px,45vw)]'
+                  : 'order-1 lg:order-2 grid grid-cols-5 lg:grid-cols-2 gap-2'
+              }
+            >
               {productGarments.map((g) => (
                 <button
                   key={g.key}
@@ -671,7 +758,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
                   aria-pressed={g.key === garment.key}
                   aria-label={`Try on ${g.name}`}
                   className={`rounded-xl overflow-hidden bg-[#f3f3f5] border-2 transition-colors cursor-pointer ${
-                    g.key === garment.key ? 'border-accent' : 'border-transparent hover:border-black/20'
+                    g.key === garment.key ? 'border-accent' : presenting ? 'border-transparent hover:border-white/40' : 'border-transparent hover:border-black/20'
                   }`}
                 >
                   <img src={g.thumb} alt="" width={1200} height={1500} className="block w-full h-auto" />
@@ -690,7 +777,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
                   e.target.value = '';
                 }}
               />
-              {upload ? (
+              {presenting ? null : upload ? (
                 <div
                   className={`relative lg:col-span-2 rounded-xl overflow-hidden bg-[#f3f3f5] border-2 transition-colors ${
                     garment.key === CUSTOM_KEY ? 'border-accent' : 'border-transparent'
@@ -726,7 +813,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               )}
             </div>
 
-            {garment.key === CUSTOM_KEY && (
+            {!presenting && garment.key === CUSTOM_KEY && (
               <form
                 className="order-2 lg:order-3 flex gap-2"
                 onSubmit={(e) => {
@@ -752,13 +839,13 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               </form>
             )}
 
-            {garmentError && (
+            {!presenting && garmentError && (
               <p role="alert" className="order-2 lg:order-3 text-[12px] text-[#c0392b]">
                 {garmentError}
               </p>
             )}
 
-            {live && (
+            {!presenting && live && (
               <button
                 onClick={() => finish('Session ended.')}
                 className="order-3 w-full px-5 py-3 bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] text-[14px] font-medium rounded-full hairline-border-dark transition-colors cursor-pointer"
@@ -767,7 +854,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               </button>
             )}
 
-            {snapshotCount > 0 && (
+            {!presenting && snapshotCount > 0 && (
               <a
                 href="/try-on/?view=looks"
                 className="order-3 w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-accent-soft hover:bg-accent/15 text-accent-ink text-[14px] font-medium rounded-full transition-colors"
@@ -777,7 +864,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               </a>
             )}
 
-            <p className="order-4 text-[11px] text-[#86868b] leading-relaxed mt-auto">
+            <p className={presenting ? 'hidden' : 'order-4 text-[11px] text-[#86868b] leading-relaxed mt-auto'}>
               Your {source === 'photo' ? 'photo' : 'camera video'} is streamed to Decart to render the try-on. Sessions stop after {SESSION_LIMIT_SECONDS / 60} minutes.
             </p>
           </div>
