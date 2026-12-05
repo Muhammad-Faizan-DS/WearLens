@@ -46,7 +46,7 @@ export function HeroDressingScene() {
         <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-transparent pointer-events-none" />
 
         {/* Phones and tablets: soft fade behind the copy so it reads cleanly over the shirt */}
-        <div className="lg:hidden absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#f5f6f9] via-[#f5f6f9]/85 to-transparent pointer-events-none" />
+        <div className="lg:hidden absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-page via-page/85 to-transparent pointer-events-none" />
 
         {/* Hero headline: bottom-left on phones and tablets, centre-left on desktop */}
         <div
@@ -59,13 +59,13 @@ export function HeroDressingScene() {
           </div>
 
           {/* Main Display Headline */}
-          <h1 className="font-headline text-[44px] sm:text-6xl lg:text-7xl font-bold tracking-tight text-[#1d1d1f] leading-[1.02] mb-4">
+          <h1 className="font-headline text-[44px] sm:text-6xl lg:text-7xl font-bold tracking-tight text-ink leading-[1.02] mb-4">
             Pure Design.<br />
             See yourself<span className="text-accent">.</span>
           </h1>
 
           {/* Concise Subline */}
-          <p className="font-subline text-[15px] sm:text-[17px] text-[#6e6e73] font-normal leading-relaxed max-w-sm mb-6 sm:mb-8">
+          <p className="font-subline text-[15px] sm:text-[17px] text-ink-2 font-normal leading-relaxed max-w-sm mb-6 sm:mb-8">
             Live virtual try-on, right in your browser. Pick a piece, turn on your camera and see it on you in real time.
           </p>
 
@@ -73,7 +73,7 @@ export function HeroDressingScene() {
           <div className="flex items-center gap-3">
             <a
               href="/try-on/"
-              className="group inline-flex items-center gap-2 px-6 py-3 bg-[#1d1d1f] hover:bg-[#000000] text-white text-[15px] font-subline font-medium rounded-full transition-all shadow-sm active:scale-95"
+              className="group inline-flex items-center gap-2 px-6 py-3 bg-ink-solid hover:bg-ink-solid-hover text-white text-[15px] font-subline font-medium rounded-full transition-all shadow-sm active:scale-95"
             >
               <span>Try It On</span>
               <ArrowRight className="w-4 h-4 text-accent group-hover:translate-x-0.5 transition-transform" />
@@ -81,7 +81,7 @@ export function HeroDressingScene() {
 
             <a
               href="#how-it-works"
-              className="inline-flex items-center px-6 py-3 bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] text-[15px] font-subline font-medium rounded-full hairline-border-dark transition-colors shadow-sm active:scale-95"
+              className="inline-flex items-center px-6 py-3 bg-surface hover:bg-surface-2 text-ink text-[15px] font-subline font-medium rounded-full hairline-border-dark transition-colors shadow-sm active:scale-95"
             >
               <span>How it works</span>
             </a>

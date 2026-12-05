@@ -2,7 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Set the theme before the page renders (see src/data/theme.ts).
+      try {
+        var t = localStorage.getItem('wearlens-theme');
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f6f9" />
     <!-- <title>, description, og:* and the Product JSON-LD are rendered per product by TryOnProductPage. -->
     <meta property="og:type" content="product" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -10,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-[#fbfbfd] text-[#1d1d1f] antialiased selection:bg-black/10 selection:text-[#1d1d1f]">
+  <body class="bg-page-2 text-ink antialiased selection:bg-accent/20">
     <div id="root"></div>
     <script type="module" src="/src/tryon.tsx"></script>
   </body>

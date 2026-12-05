@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ShoppingBag, Trash2, X } from 'lucide-react';
 import { PRODUCTS, formatPrice, productImages } from '../data/products';
 import { bagCount, removeFromBag, useBag } from '../data/bag';
+import { FadeImage } from './FadeImage';
 
 interface BagDrawerProps {
   onClose: () => void;
@@ -35,18 +36,18 @@ export function BagDrawer({ onClose }: BagDrawerProps) {
       className="fixed inset-0 z-[70] flex justify-end bg-[#0b0b0d]/40 backdrop-blur-sm"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-full max-w-md h-full bg-[#fbfbfd] shadow-2xl flex flex-col">
-        <div className="flex items-center justify-between px-6 py-5 border-b border-black/5">
+      <div className="w-full max-w-md h-full bg-page-2 shadow-2xl flex flex-col">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-line/5">
           <div>
-            <div className="font-headline text-[19px] font-semibold text-[#1d1d1f]">Your bag</div>
-            <div className="text-[13px] text-[#86868b]">
+            <div className="font-headline text-[19px] font-semibold text-ink">Your bag</div>
+            <div className="text-[13px] text-ink-3">
               {count === 0 ? 'Nothing in here yet' : `${count} ${count === 1 ? 'item' : 'items'}`}
             </div>
           </div>
           <button
             onClick={onClose}
             aria-label="Close bag"
-            className="p-2 rounded-full hover:bg-black/5 text-[#86868b] hover:text-[#1d1d1f] transition-colors cursor-pointer"
+            className="p-2 rounded-full hover:bg-line/5 text-ink-3 hover:text-ink transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -57,45 +58,45 @@ export function BagDrawer({ onClose }: BagDrawerProps) {
             <div className="w-14 h-14 rounded-full bg-accent-soft flex items-center justify-center">
               <ShoppingBag className="w-6 h-6 text-accent-ink" />
             </div>
-            <p className="text-[15px] text-[#86868b] max-w-xs leading-relaxed">
+            <p className="text-[15px] text-ink-3 max-w-xs leading-relaxed">
               Try a piece on live, then add the one you like to your bag.
             </p>
             <a
               href="/try-on/"
-              className="px-6 py-3 bg-[#1d1d1f] hover:bg-black text-white text-[14px] font-medium rounded-full transition-colors"
+              className="px-6 py-3 bg-ink-solid hover:bg-ink-solid-hover text-white text-[14px] font-medium rounded-full transition-colors"
             >
               Browse the shop
             </a>
           </div>
         ) : (
           <>
-            <ul className="flex-1 overflow-y-auto px-6 py-4 divide-y divide-black/[0.06]">
+            <ul className="flex-1 overflow-y-auto px-6 py-4 divide-y divide-line/[0.06]">
               {lines.map(({ item, product }) => (
                 <li key={`${item.slug}-${item.size}`} className="flex gap-4 py-4">
                   <a
                     href={`/try-on/?product=${product.slug}`}
-                    className="w-20 shrink-0 rounded-xl overflow-hidden bg-[#f3f3f5] hairline-border"
+                    className="w-20 shrink-0 rounded-xl overflow-hidden bg-[#f3f3f5] shimmer hairline-border"
                   >
-                    <img src={productImages(product).front} alt={product.name} className="block w-full h-auto" />
+                    <FadeImage src={productImages(product).front} alt={product.name} width={1200} height={1500} className="block w-full h-auto" />
                   </a>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-3">
                       <a
                         href={`/try-on/?product=${product.slug}`}
-                        className="font-medium text-[15px] text-[#1d1d1f] leading-snug hover:underline"
+                        className="font-medium text-[15px] text-ink leading-snug hover:underline"
                       >
                         {product.name}
                       </a>
-                      <span className="text-[14px] text-[#1d1d1f] shrink-0">
+                      <span className="text-[14px] text-ink shrink-0">
                         {formatPrice({ ...product, price: product.price * item.quantity })}
                       </span>
                     </div>
-                    <div className="text-[13px] text-[#86868b] mt-1">
+                    <div className="text-[13px] text-ink-3 mt-1">
                       {product.colorName} · Size {item.size} · Qty {item.quantity}
                     </div>
                     <button
                       onClick={() => removeFromBag(item.slug, item.size)}
-                      className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-[#86868b] hover:text-[#1d1d1f] transition-colors cursor-pointer"
+                      className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-ink-3 hover:text-ink transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       Remove
@@ -105,20 +106,20 @@ export function BagDrawer({ onClose }: BagDrawerProps) {
               ))}
             </ul>
 
-            <div className="border-t border-black/5 px-6 py-5 space-y-3 bg-white">
+            <div className="border-t border-line/5 px-6 py-5 space-y-3 bg-surface">
               <div className="flex items-center justify-between text-[15px]">
-                <span className="text-[#86868b]">Subtotal</span>
-                <span className="font-headline font-semibold text-[#1d1d1f]">
+                <span className="text-ink-3">Subtotal</span>
+                <span className="font-headline font-semibold text-ink">
                   {new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(subtotal)}
                 </span>
               </div>
               <button
                 disabled
-                className="w-full py-3.5 rounded-full bg-[#1d1d1f] text-white text-[15px] font-medium opacity-40 cursor-not-allowed"
+                className="w-full py-3.5 rounded-full bg-ink-solid text-white text-[15px] font-medium opacity-40 cursor-not-allowed"
               >
                 Checkout
               </button>
-              <p className="text-[12px] text-[#86868b] text-center">This is a demo store, so checkout is switched off.</p>
+              <p className="text-[12px] text-ink-3 text-center">This is a demo store, so checkout is switched off.</p>
             </div>
           </>
         )}

@@ -18,7 +18,7 @@ const goToShop = () => window.location.assign('/try-on/');
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-[#f5f6f9] text-[#111218] selection:bg-accent/20 selection:text-[#0a0a0f] relative font-subline">
+    <div className="min-h-screen bg-page text-ink selection:bg-accent/20 relative font-subline">
       {/* Scroll-Craft Dynamic Timeline Progress Indicator */}
       <ScrollProgress />
 

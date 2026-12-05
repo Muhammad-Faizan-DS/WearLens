@@ -27,6 +27,12 @@
 | 👕 | **Try any top**: upload a photo of your own garment (with an optional description) and wear it live. | ✅ Working |
 | 🖼️ | **My Looks** (`/try-on/?view=looks`): every snapshot saved in your browser, with download, delete and a side-by-side **compare**. | ✅ Working |
 | 🧭 | **Guided first try-on**: three tips before the camera starts and a framing outline while it connects. | ✅ Working |
+| 🖼️ | **Photo mode**: no camera? Try clothes on using a photo of yourself. | ✅ Working |
+| 📤 | **Share cards**: any look becomes a branded image (photo, shirt, price, logo) for the phone share sheet. | ✅ Working |
+| 📽️ | **Presentation mode**: press **P** in the try-on for a full-screen layout made for projectors. | ✅ Working |
+| 🌙 | **Dark mode**: follows your system, with a toggle in the nav that's remembered. | ✅ Working |
+| 🔍 | **Behind the scenes** (`/behind-the-scenes/`): how it works, what stays private, the stack and design decisions. | ✅ Working |
+| ⚡ | **Light on phones**: 0.6 MB before you scroll (the other 3D models load on first scroll); images fade in over a placeholder. | ✅ Working |
 | 🧵 | **Scroll-driven 3D landing page.** A Three.js shirt moves through the story as you scroll (GSAP + lazy-loaded 3D chunk). | ✅ Working |
 | 🧑‍🎨 | **AI stylist** and **wardrobe** experience. | 🎨 Design prototype with sample content |
 | 🏬 | **Embeddable try-on widget for stores.** | 🎨 Design prototype (the embed snippet is a placeholder) |
@@ -67,13 +73,14 @@ WearLens/
 │   ├── components/       # LiveTryOn, TryOnProductPage, 3D scenes, sections
 │   └── data/products.ts  # try-on catalogue (prices are placeholders)
 ├── try-on/index.html     # entry for the /try-on/ shop page
+├── behind-the-scenes/    # entry for the behind-the-scenes page
 ├── api/realtime-token.ts # mints short-lived Decart tokens
 └── public/               # product shots and 3D models
 ```
 
 ## 🗺️ Next
 
-- Photo-upload try-on
+- Colour variants for each shirt (needs a product photo per colour)
 - Wire the stylist to a real model
 - A genuine embeddable store widget
 
