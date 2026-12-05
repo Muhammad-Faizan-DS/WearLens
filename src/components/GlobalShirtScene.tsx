@@ -181,11 +181,14 @@ export function GlobalShirtScene() {
 
     // Resolve each anchor to a world-space x position, a fit-to-column scale, and an opacity.
     // Re-measured on resize / ScrollTrigger refresh since the columns move with the layout.
-    const CENTERED = { x: 0, fit: 1, alpha: 1 };
+    const CENTERED = { x: 0, y: 0, fit: 1, alpha: 1 };
     // Single-column layout: no empty column to park in, so sit behind the copy, dimmed.
-    const DIMMED = { x: 0, fit: 0.8, alpha: 0.25 };
+    const DIMMED = { x: 0, y: 0, fit: 0.8, alpha: 0.25 };
+    // Single-column hero: the headline sits at the bottom of the screen, so the shirt is
+    // raised and shrunk into the space above it instead of sitting behind the text.
+    const RAISED = { x: 0, y: 0.72, fit: 0.66, alpha: 1 };
 
-    const anchors: Record<Anchor, { x: number; fit: number; alpha: number }> = {
+    const anchors: Record<Anchor, { x: number; y: number; fit: number; alpha: number }> = {
       center: CENTERED,
       philosophy: CENTERED,
       result: CENTERED,
@@ -194,6 +197,7 @@ export function GlobalShirtScene() {
     const measureAnchors = () => {
       const halfHeight = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const halfWidth = halfHeight * camera.aspect;
+      anchors.center = isTwoColumn() ? CENTERED : RAISED;
 
       (['philosophy', 'result'] as const).forEach((name) => {
         const el = document.querySelector<HTMLElement>(`[data-shirt-anchor="${name}"]`);
@@ -206,6 +210,7 @@ export function GlobalShirtScene() {
         const columnWorldWidth = (rect.width / window.innerWidth) * halfWidth * 2;
         anchors[name] = {
           x: centerNdc * halfWidth,
+          y: 0,
           fit: THREE.MathUtils.clamp((columnWorldWidth * 0.95) / MODEL_SIZE, 0.5, 1),
           alpha: 1,
         };
@@ -268,6 +273,7 @@ export function GlobalShirtScene() {
       const b = anchors[to.anchor];
 
       const xPos = THREE.MathUtils.lerp(a.x, b.x, t);
+      const yPos = THREE.MathUtils.lerp(a.y, b.y, t);
       const fit = THREE.MathUtils.lerp(a.fit, b.fit, t);
       const alpha = THREE.MathUtils.lerp(a.alpha, b.alpha, t);
       const turn = THREE.MathUtils.lerp(from.turn, to.turn, t);
@@ -279,7 +285,7 @@ export function GlobalShirtScene() {
 
       // Add subtle parallax to the whole group based on mouse
       modelsGroup.position.x = xPos + mouse.x * 0.5;
-      modelsGroup.position.y = mouse.y * 0.2;
+      modelsGroup.position.y = yPos + mouse.y * 0.2;
 
       // Transition phase for Blur & Morph (0 = resting on a model, 1 = halfway between two)
       const fractional = modelIndex % 1;

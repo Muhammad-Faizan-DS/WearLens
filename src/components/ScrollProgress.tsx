@@ -17,7 +17,7 @@ export function ScrollProgress() {
 
   return (
     /* Top Hairline Amber Progress Bar */
-    <div className="fixed top-0 left-0 right-0 h-[2.5px] z-50 pointer-events-none bg-black/5">
+    <div className="fixed top-0 left-0 right-0 h-[2.5px] z-[55] pointer-events-none bg-black/5">
       <div
         className="h-full bg-gradient-to-r from-[#ff6600] to-[#ffaa44] transition-all duration-150 ease-out"
         style={{ width: `${scrollProgress}%` }}

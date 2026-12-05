@@ -13,7 +13,7 @@ export function TheResultSection() {
     >
       <div className="max-w-7xl mx-auto px-6 relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12">
         {/* Content on the left scrolls past the parked model */}
-        <div className="py-28 sm:py-36 lg:pt-[20vh] lg:pb-[50vh] space-y-16 lg:space-y-[40vh] text-left">
+        <div className="py-28 sm:py-36 lg:pt-[20vh] lg:pb-[50vh] space-y-16 lg:space-y-[28vh] text-left">
           {/* Beat 1: Latency statement */}
           <div ref={statementRef} className="space-y-6 lg:min-h-[60vh] lg:flex lg:flex-col lg:justify-center">
 

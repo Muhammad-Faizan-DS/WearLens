@@ -5,6 +5,7 @@ import { AzentosPhilosophySection } from './components/AzentosPhilosophySection'
 import { TheResultSection } from './components/TheResultSection';
 import { FinalCTA } from './components/FinalCTA';
 import { ScrollProgress } from './components/ScrollProgress';
+import { TryOnDemoSection } from './components/TryOnDemoSection';
 
 // three.js is most of the JS payload, so the 3D scene loads in its own chunk and the page
 // can render without waiting for it.
@@ -17,7 +18,7 @@ const goToShop = () => window.location.assign('/try-on/');
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-[#f5f6f9] text-[#111218] selection:bg-[#ff7711]/20 selection:text-[#0a0a0f] relative font-subline">
+    <div className="min-h-screen bg-[#f5f6f9] text-[#111218] selection:bg-accent/20 selection:text-[#0a0a0f] relative font-subline">
       {/* Scroll-Craft Dynamic Timeline Progress Indicator */}
       <ScrollProgress />
 
@@ -32,6 +33,9 @@ export default function App() {
       <main>
         {/* Hero: the 3D shirt centre stage */}
         <HeroDressingScene />
+
+        {/* How it works: the live try-on demo and three steps */}
+        <TryOnDemoSection />
 
         {/* Philosophy: shirt parked on the left, copy scrolls on the right */}
         <AzentosPhilosophySection />
