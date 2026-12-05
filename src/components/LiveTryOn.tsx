@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Download, ImagePlus, Loader2, Share2, PersonStanding, RotateCcw, Shirt, Sparkles, Sun, X } from 'lucide-react';
+import { Camera, Download, ImageIcon, ImagePlus, Loader2, Share2, PersonStanding, RotateCcw, Shirt, Sparkles, Sun, X } from 'lucide-react';
 import type { RealTimeClient } from '@decartai/sdk';
 import { PRODUCTS, formatPrice, productImages } from '../data/products';
 import { Product } from '../types/fashion';
@@ -14,6 +14,9 @@ const TRY_ON_MODEL = 'lucy-vton-latest';
 const SESSION_LIMIT_SECONDS = 180; // matches MAX_SESSION_SECONDS in api/realtime-token.ts
 
 type Phase = 'intro' | 'starting' | 'live' | 'ended' | 'error';
+// Where the try-on video comes from: the webcam, or a still photo of the shopper (for
+// laptops without a camera, a blocked camera, or a projector demo).
+type Source = 'camera' | 'photo';
 
 // First-time visitors get the three tips below before their camera starts; once they've
 // started a session the intro collapses to a single line.
@@ -137,6 +140,29 @@ async function prepareUpload(file: File): Promise<Blob> {
   );
 }
 
+// Turns a still photo into a video stream the try-on can use: the photo is drawn to a canvas,
+// cropped to the model's frame size, and redrawn every frame so the stream keeps flowing.
+async function photoStream(photo: Blob, width: number, height: number, fps: number) {
+  const bitmap = await createImageBitmap(photo);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  const scale = Math.max(width / bitmap.width, height / bitmap.height);
+  const w = bitmap.width * scale;
+  const h = bitmap.height * scale;
+  // Tall photos are cropped from near the top so the head and shoulders stay in frame.
+  const draw = () => ctx.drawImage(bitmap, (width - w) / 2, (height - h) * 0.2, w, h);
+  draw();
+  const timer = window.setInterval(draw, 1000 / fps);
+  const stream = canvas.captureStream(fps);
+  const stopDrawing = () => {
+    window.clearInterval(timer);
+    bitmap.close();
+  };
+  return { stream, stopDrawing };
+}
+
 function describeError(err: unknown) {
   if (err instanceof DOMException) {
     if (err.name === 'NotAllowedError') return 'Camera access was blocked. Allow the camera for this site in your browser, then try again.';
@@ -187,16 +213,27 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
   const [sharing, setSharing] = useState(false);
   const outputRef = useRef<HTMLVideoElement>(null);
   const previewRef = useRef<HTMLVideoElement>(null);
-  const session = useRef<{ client: RealTimeClient | null; stream: MediaStream | null; closed: boolean }>({
+  const [source, setSource] = useState<Source>('camera');
+  const photo = useRef<Blob | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const session = useRef<{
+    client: RealTimeClient | null;
+    stream: MediaStream | null;
+    stopDrawing: (() => void) | null;
+    closed: boolean;
+  }>({
     client: null,
     stream: null,
+    stopDrawing: null,
     closed: false,
   });
 
   const stop = () => {
-    const { client, stream } = session.current;
+    const { client, stream, stopDrawing } = session.current;
     session.current.client = null;
     session.current.stream = null;
+    session.current.stopDrawing = null;
+    stopDrawing?.();
     client?.disconnect();
     stream?.getTracks().forEach((track) => track.stop());
     if (outputRef.current) outputRef.current.srcObject = null;
@@ -236,8 +273,9 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
     };
   }, [onClose]);
 
-  const start = async () => {
+  const start = async (from: Source = source) => {
     playMicroClick(1400, 0.04);
+    setSource(from);
     try {
       localStorage.setItem(ONBOARDED_KEY, '1');
     } catch {
@@ -251,22 +289,30 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
     try {
       const { createDecartClient, models } = await import('@decartai/sdk');
       const model = models.realtime(TRY_ON_MODEL);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: 'user', frameRate: model.fps, width: model.width, height: model.height },
-      });
-      if (session.current.closed) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
+      let stream: MediaStream;
+      if (from === 'photo' && photo.current) {
+        const fromPhoto = await photoStream(photo.current, model.width, model.height, typeof model.fps === 'number' ? model.fps : (model.fps.ideal ?? model.fps.max ?? 25));
+        stream = fromPhoto.stream;
+        session.current.stopDrawing = fromPhoto.stopDrawing;
+      } else {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: 'user', frameRate: model.fps, width: model.width, height: model.height },
+        });
       }
       session.current.stream = stream;
+      if (session.current.closed) {
+        stop();
+        return;
+      }
       if (previewRef.current) previewRef.current.srcObject = stream;
 
       const decart = createDecartClient({ apiKeyProvider: fetchClientToken });
       const client = await decart.realtime.connect(stream, {
         model,
         // Desktop webcams don't report which way they face, so always mirror like a mirror would.
-        mirror: true,
+        // A photo is already the right way round.
+        mirror: from === 'camera',
         onRemoteStream: (remote) => {
           if (outputRef.current) outputRef.current.srcObject = remote;
           setHasOutput(true);
@@ -340,6 +386,19 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
       setGarmentError((err as Error).message);
     }
   };
+
+  // Photo mode: the shopper picks a photo of themselves and the try-on runs on that.
+  const onPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      photo.current = await prepareUpload(file);
+      start('photo');
+    } catch (err) {
+      setPhase('error');
+      setMessage((err as Error).message);
+    }
+  };
+  const pickPhoto = () => photoInputRef.current?.click();
 
   // Re-send the upload with the new description (only when it's the one being worn).
   const applyDescription = () => {
@@ -422,7 +481,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               autoPlay
               playsInline
               muted
-              className={`absolute object-cover -scale-x-100 transition-all duration-500 ${
+              className={`absolute object-cover transition-all duration-500 ${source === 'camera' ? '-scale-x-100' : ''} ${
                 hasOutput
                   ? 'bottom-3 right-3 w-24 sm:w-32 aspect-video rounded-xl ring-1 ring-white/30'
                   : 'inset-0 w-full h-full opacity-50'
@@ -500,9 +559,9 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               </div>
             )}
 
-            {(phase === 'starting' || (live && !hasOutput)) && <FramingGuide />}
+            {source === 'camera' && (phase === 'starting' || (live && !hasOutput)) && <FramingGuide />}
 
-            {(phase === 'starting' || (live && !hasOutput)) && (
+            {source === 'camera' && (phase === 'starting' || (live && !hasOutput)) && (
               <div className="absolute inset-x-0 top-0 flex flex-col items-center gap-1 pt-12 sm:pt-14 text-white text-center px-6">
                 <div className="px-3 py-1.5 rounded-full bg-black/40 backdrop-blur text-[13px] font-medium">Line up with the outline</div>
               </div>
@@ -518,6 +577,18 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
                 </div>
               </div>
             )}
+
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              aria-label="Photo of yourself"
+              className="hidden"
+              onChange={(e) => {
+                onPhoto(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
 
             {phase === 'intro' && (
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-5 sm:px-8 text-white">
@@ -546,13 +617,20 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
                   </p>
                 )}
                 <button
-                  onClick={start}
+                  onClick={() => start('camera')}
                   className="inline-flex items-center gap-2 px-6 py-3 bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] text-[15px] font-medium rounded-full transition-colors active:scale-95 cursor-pointer"
                 >
                   <Camera className="w-4 h-4 text-accent" />
                   <span>Start camera</span>
                 </button>
-                <p className="mt-4 text-[11px] text-white/40">Your browser will ask to use your camera.</p>
+                <button
+                  onClick={pickPhoto}
+                  className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-white/70 hover:text-white underline-offset-4 hover:underline cursor-pointer"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  No camera? Use a photo of yourself
+                </button>
+                <p className="mt-3 text-[11px] text-white/40">Your browser will ask to use your camera.</p>
               </div>
             )}
 
@@ -560,11 +638,18 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 text-white">
                 <p className="text-[15px] max-w-sm leading-relaxed mb-5">{message}</p>
                 <button
-                  onClick={start}
+                  onClick={() => start(source === 'photo' && photo.current ? 'photo' : 'camera')}
                   className="inline-flex items-center gap-2 px-6 py-3 bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] text-[15px] font-medium rounded-full transition-colors active:scale-95 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" />
                   <span>Start again</span>
+                </button>
+                <button
+                  onClick={source === 'photo' ? () => start('camera') : pickPhoto}
+                  className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-white/70 hover:text-white underline-offset-4 hover:underline cursor-pointer"
+                >
+                  {source === 'photo' ? <Camera className="w-3.5 h-3.5" /> : <ImageIcon className="w-3.5 h-3.5" />}
+                  {source === 'photo' ? 'Use the camera instead' : 'Use a photo of yourself instead'}
                 </button>
               </div>
             )}
@@ -693,7 +778,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
             )}
 
             <p className="order-4 text-[11px] text-[#86868b] leading-relaxed mt-auto">
-              Your camera video is streamed to Decart to render the try-on. Sessions stop after {SESSION_LIMIT_SECONDS / 60} minutes.
+              Your {source === 'photo' ? 'photo' : 'camera video'} is streamed to Decart to render the try-on. Sessions stop after {SESSION_LIMIT_SECONDS / 60} minutes.
             </p>
           </div>
         </div>
