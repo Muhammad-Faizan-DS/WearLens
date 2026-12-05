@@ -24,6 +24,9 @@
 | 🎥 | **Live try-on.** Your camera is streamed over WebRTC to Decart's Lucy VTON model, and the garment comes back on you in real time. | ✅ Working |
 | 🛍️ | **Try-on shop** (`/try-on/`): product grid, product pages and a bag that remembers what you add. Pick a piece and it swaps onto you live. | ✅ Working |
 | 📸 | **Snapshots** of your live try-on, saved as a photo. | ✅ Working |
+| 👕 | **Try any top**: upload a photo of your own garment (with an optional description) and wear it live. | ✅ Working |
+| 🖼️ | **My Looks** (`/try-on/?view=looks`): every snapshot saved in your browser, with download, delete and a side-by-side **compare**. | ✅ Working |
+| 🧭 | **Guided first try-on**: three tips before the camera starts and a framing outline while it connects. | ✅ Working |
 | 🧵 | **Scroll-driven 3D landing page.** A Three.js shirt moves through the story as you scroll (GSAP + lazy-loaded 3D chunk). | ✅ Working |
 | 🧑‍🎨 | **AI stylist** and **wardrobe** experience. | 🎨 Design prototype with sample content |
 | 🏬 | **Embeddable try-on widget for stores.** | 🎨 Design prototype (the embed snippet is a placeholder) |
