@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { Camera, Download, Loader2, PersonStanding, RotateCcw, Shirt, Sparkles, Sun, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, Download, ImagePlus, Loader2, PersonStanding, RotateCcw, Shirt, Sparkles, Sun, X } from 'lucide-react';
 import type { RealTimeClient } from '@decartai/sdk';
 import { PRODUCTS, formatPrice, productImages } from '../data/products';
 import { Product } from '../types/fashion';
 import { playMicroClick, playShutterSound } from '../utils/audioFeedback';
-import { saveLook } from '../data/looks';
+import { CUSTOM_KEY, saveLook } from '../data/looks';
 
 // Live virtual try-on with Decart's Lucy VTON model: the shopper's camera is streamed to
 // Decart over WebRTC and comes back with the garment on them. Each session authenticates
@@ -78,6 +78,64 @@ function garmentImage(product: Product) {
   return blob;
 }
 
+// Anything the shopper can try on: a shop product, or a photo they uploaded of their own.
+interface Garment {
+  key: string;
+  name: string;
+  detail: string; // price, or a note for uploads
+  thumb: string;
+  prompt: string;
+  image: () => Promise<Blob>;
+  productSlug?: string; // set for shop products
+}
+
+const UPLOAD_MAX_SIDE = 1024;
+const UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
+
+function productGarment(product: Product): Garment {
+  return {
+    key: product.slug,
+    name: product.name,
+    detail: formatPrice(product),
+    thumb: productImages(product).front,
+    prompt: product.tryOnPrompt,
+    image: () => garmentImage(product),
+    productSlug: product.slug,
+  };
+}
+
+// The model follows the reference image; a short description ("red hoodie") sharpens it.
+function uploadPrompt(description: string) {
+  const text = description.trim();
+  return text
+    ? `Substitute the current top with ${text}, exactly as shown in the reference image, keeping its colour, pattern and details`
+    : 'Substitute the current top with the top shown in the reference image, keeping its colour, pattern and details';
+}
+
+// Shrinks an uploaded photo to at most 1024px on its longest side, as a JPEG.
+async function prepareUpload(file: File): Promise<Blob> {
+  if (!file.type.startsWith('image/')) throw new Error('That file isn\'t an image. Try a JPG or PNG photo.');
+  if (file.size > UPLOAD_MAX_BYTES) throw new Error('That photo is too large. Try one under 20 MB.');
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("Couldn't read that photo. Try a JPG or PNG.");
+  }
+  const scale = Math.min(1, UPLOAD_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ffffff'; // transparent PNGs get a white background
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Couldn't read that photo."))), 'image/jpeg', 0.9)
+  );
+}
+
 function describeError(err: unknown) {
   if (err instanceof DOMException) {
     if (err.name === 'NotAllowedError') return 'Camera access was blocked. Allow the camera for this site in your browser, then try again.';
@@ -111,7 +169,13 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
   const [phase, setPhase] = useState<Phase>('intro');
   const [firstVisit] = useState(() => !hasOnboarded());
   const [message, setMessage] = useState('');
-  const [garment, setGarment] = useState(product);
+  const productGarments = useMemo(() => PRODUCTS.map(productGarment), []);
+  const [garment, setGarment] = useState<Garment>(() => productGarment(product));
+  // The shopper's own uploaded top, once they've picked one.
+  const [upload, setUpload] = useState<{ blob: Blob; url: string } | null>(null);
+  const [uploadDescription, setUploadDescription] = useState('');
+  const [garmentError, setGarmentError] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [hasOutput, setHasOutput] = useState(false);
   const [seconds, setSeconds] = useState(0);
   // Last snapshot taken during the session (an object URL), and a brief white flash.
@@ -205,8 +269,8 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
           setHasOutput(true);
         },
         initialState: {
-          prompt: { text: garment.tryOnPrompt, enhance: false },
-          image: await garmentImage(garment),
+          prompt: { text: garment.prompt, enhance: false },
+          image: await garment.image(),
         },
       });
       if (session.current.closed) {
@@ -230,19 +294,62 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
     }
   };
 
-  const switchGarment = async (next: Product) => {
-    if (next.slug === garment.slug) return;
-    playMicroClick(1200, 0.03);
+  const applyGarment = async (next: Garment) => {
     setGarment(next);
+    setGarmentError('');
     const client = session.current.client;
     if (!client) return;
     try {
       // set() replaces the whole state, so always send prompt and image together.
-      await client.set({ prompt: next.tryOnPrompt, image: await garmentImage(next), enhance: false });
+      await client.set({ prompt: next.prompt, image: await next.image(), enhance: false });
     } catch (err) {
       console.error('Failed to switch garment', err);
+      setGarmentError("Couldn't switch to that one. Try again.");
     }
   };
+
+  const switchGarment = (next: Garment) => {
+    if (next.key === garment.key) return;
+    playMicroClick(1200, 0.03);
+    applyGarment(next);
+  };
+
+  const customGarment = (blob: Blob, url: string, description: string): Garment => ({
+    key: CUSTOM_KEY,
+    name: description.trim() ? `Your ${description.trim()}` : 'Your upload',
+    detail: 'From your photo',
+    thumb: url,
+    prompt: uploadPrompt(description),
+    image: () => Promise.resolve(blob),
+  });
+
+  const onUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setGarmentError('');
+    try {
+      const blob = await prepareUpload(file);
+      if (upload) URL.revokeObjectURL(upload.url);
+      const url = URL.createObjectURL(blob);
+      setUpload({ blob, url });
+      playMicroClick(1200, 0.03);
+      applyGarment(customGarment(blob, url, uploadDescription));
+    } catch (err) {
+      setGarmentError((err as Error).message);
+    }
+  };
+
+  // Re-send the upload with the new description (only when it's the one being worn).
+  const applyDescription = () => {
+    if (!upload || garment.key !== CUSTOM_KEY) return;
+    const next = customGarment(upload.blob, upload.url, uploadDescription);
+    if (next.prompt !== garment.prompt) applyGarment(next);
+  };
+
+  // Free the uploaded photo when the try-on closes.
+  const uploadUrl = upload?.url;
+  useEffect(() => () => {
+    if (uploadUrl) URL.revokeObjectURL(uploadUrl);
+  }, [uploadUrl]);
 
   // Grab the current try-on frame as a JPEG the shopper can save or share.
   const takeSnapshot = () => {
@@ -259,7 +366,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
         setSnapshot(URL.createObjectURL(blob));
         setSnapshotCount((n) => n + 1);
         // Also kept in My Looks, so it survives closing the try-on.
-        saveLook(garment.slug, blob).catch((err) => console.error('Could not save look', err));
+        saveLook(garment.productSlug ?? CUSTOM_KEY, blob, garment.name).catch((err) => console.error('Could not save look', err));
         setFlash(true);
         window.setTimeout(() => setFlash(false), 180);
       },
@@ -339,7 +446,7 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
                 <div className="flex">
                   <a
                     href={snapshot}
-                    download={`wearlens-${garment.slug}.jpg`}
+                    download={`wearlens-${garment.productSlug ?? 'my-upload'}.jpg`}
                     className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 bg-white text-[#1d1d1f] text-[11px] font-medium hover:bg-accent-soft"
                   >
                     <Download className="w-3 h-3" />
@@ -441,24 +548,103 @@ export function LiveTryOn({ product, onClose }: LiveTryOnProps) {
             <div className="order-2 lg:order-1 flex items-baseline justify-between gap-3 lg:block">
               <div className="hidden lg:block text-[12px] text-[#86868b] font-medium mb-1">Trying on</div>
               <div className="font-headline text-[17px] font-semibold text-[#1d1d1f] leading-snug">{garment.name}</div>
-              <div className="text-[13px] text-[#86868b]">{formatPrice(garment)}</div>
+              <div className="text-[13px] text-[#86868b] shrink-0">{garment.detail}</div>
             </div>
 
-            <div className="order-1 lg:order-2 grid grid-cols-4 lg:grid-cols-2 gap-2">
-              {PRODUCTS.map((p) => (
+            <div className="order-1 lg:order-2 grid grid-cols-5 lg:grid-cols-2 gap-2">
+              {productGarments.map((g) => (
                 <button
-                  key={p.slug}
-                  onClick={() => switchGarment(p)}
-                  aria-pressed={p.slug === garment.slug}
-                  aria-label={`Try on ${p.name}`}
+                  key={g.key}
+                  onClick={() => switchGarment(g)}
+                  aria-pressed={g.key === garment.key}
+                  aria-label={`Try on ${g.name}`}
                   className={`rounded-xl overflow-hidden bg-[#f3f3f5] border-2 transition-colors cursor-pointer ${
-                    p.slug === garment.slug ? 'border-accent' : 'border-transparent hover:border-black/20'
+                    g.key === garment.key ? 'border-accent' : 'border-transparent hover:border-black/20'
                   }`}
                 >
-                  <img src={productImages(p).front} alt="" width={1200} height={1500} className="block w-full h-auto" />
+                  <img src={g.thumb} alt="" width={1200} height={1500} className="block w-full h-auto" />
                 </button>
               ))}
+
+              {/* Upload your own: a photo of any top becomes the try-on reference */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                aria-label="Upload a photo of a top"
+                onChange={(e) => {
+                  onUpload(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+              {upload ? (
+                <div
+                  className={`relative lg:col-span-2 rounded-xl overflow-hidden bg-[#f3f3f5] border-2 transition-colors ${
+                    garment.key === CUSTOM_KEY ? 'border-accent' : 'border-transparent'
+                  }`}
+                >
+                  <button
+                    onClick={() => switchGarment(customGarment(upload.blob, upload.url, uploadDescription))}
+                    aria-pressed={garment.key === CUSTOM_KEY}
+                    aria-label="Try on your uploaded top"
+                    className="block w-full h-full lg:h-auto cursor-pointer"
+                  >
+                    <img src={upload.url} alt="" className="block w-full h-full lg:h-28 object-cover" />
+                  </button>
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="absolute bottom-1 inset-x-1 lg:inset-x-auto lg:right-2 lg:bottom-2 px-2 py-1 rounded-full bg-white/90 text-[#1d1d1f] text-[10px] lg:text-[11px] font-medium hover:bg-white cursor-pointer"
+                  >
+                    Change
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  aria-label="Try on your own top: upload a photo"
+                  className="lg:col-span-2 rounded-xl border-2 border-dashed border-black/15 hover:border-accent hover:bg-accent-soft/60 text-[#6e6e73] hover:text-accent-ink flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 p-1 lg:py-3 transition-colors cursor-pointer"
+                >
+                  <ImagePlus className="w-5 h-5 shrink-0" />
+                  <span className="text-[10px] lg:text-[13px] font-medium leading-tight text-center">
+                    <span className="lg:hidden">Your own</span>
+                    <span className="hidden lg:inline">Upload your own top</span>
+                  </span>
+                </button>
+              )}
             </div>
+
+            {garment.key === CUSTOM_KEY && (
+              <form
+                className="order-2 lg:order-3 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  applyDescription();
+                }}
+              >
+                <input
+                  value={uploadDescription}
+                  onChange={(e) => setUploadDescription(e.target.value)}
+                  onBlur={applyDescription}
+                  maxLength={80}
+                  placeholder="What is it? e.g. red hoodie"
+                  aria-label="Describe your top (optional)"
+                  className="flex-1 min-w-0 px-4 py-2.5 rounded-full bg-white hairline-border-dark text-[13px] text-[#1d1d1f] placeholder:text-[#a1a1a6] focus:outline-none focus:ring-2 focus:ring-accent/40"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2.5 rounded-full bg-[#1d1d1f] hover:bg-black text-white text-[13px] font-medium cursor-pointer"
+                >
+                  Apply
+                </button>
+              </form>
+            )}
+
+            {garmentError && (
+              <p role="alert" className="order-2 lg:order-3 text-[12px] text-[#c0392b]">
+                {garmentError}
+              </p>
+            )}
 
             {live && (
               <button

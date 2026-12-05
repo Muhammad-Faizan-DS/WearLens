@@ -4,10 +4,14 @@ import { useEffect, useState } from 'react';
 // localStorage, so they live in IndexedDB. Nothing is uploaded anywhere.
 export interface Look {
   id: string;
-  slug: string; // product the photo was taken in
+  slug: string; // product the photo was taken in, or 'custom' for an uploaded top
+  name?: string; // shown for uploaded tops, which aren't shop products
   createdAt: number;
   image: Blob; // JPEG
 }
+
+// Slug used for looks taken in an uploaded top rather than a shop product.
+export const CUSTOM_KEY = 'custom';
 
 const DB_NAME = 'wearlens';
 const STORE = 'looks';
@@ -57,10 +61,11 @@ async function downscale(image: Blob): Promise<Blob> {
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? image), 'image/jpeg', 0.88));
 }
 
-export async function saveLook(slug: string, image: Blob) {
+export async function saveLook(slug: string, image: Blob, name?: string) {
   const look: Look = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     slug,
+    name,
     createdAt: Date.now(),
     image: await downscale(image),
   };

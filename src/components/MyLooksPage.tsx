@@ -4,8 +4,17 @@ import { Navigation } from './Navigation';
 import { LiveTryOn } from './LiveTryOn';
 import { ShopFooter } from './ShopFooter';
 import { PRODUCTS, formatPrice, getProduct } from '../data/products';
-import { Look, clearLooks, deleteLook, useLookUrls, useLooks } from '../data/looks';
+import { CUSTOM_KEY, Look, clearLooks, deleteLook, useLookUrls, useLooks } from '../data/looks';
 import { playMicroClick } from '../utils/audioFeedback';
+
+// Name, price and shop link for a look. Looks in an uploaded top have no shop page.
+function lookInfo(look: Look) {
+  if (look.slug === CUSTOM_KEY) {
+    return { name: look.name ?? 'Your upload', detail: 'Your own top', href: null, file: 'my-upload' };
+  }
+  const product = getProduct(look.slug);
+  return { name: product.name, detail: formatPrice(product), href: `/try-on/?product=${product.slug}`, file: product.slug };
+}
 
 const formatWhen = (time: number) =>
   new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(time);
@@ -55,7 +64,7 @@ function CompareView({ looks, urls, onClose }: CompareViewProps) {
 
         <div className="grid grid-cols-2 gap-3 sm:gap-6">
           {looks.map((look) => {
-            const product = getProduct(look.slug);
+            const product = lookInfo(look);
             const picked = winner === look.id;
             const lost = winner !== null && !picked;
             return (
@@ -81,11 +90,11 @@ function CompareView({ looks, urls, onClose }: CompareViewProps) {
                 </button>
                 <div className="text-white">
                   <div className="font-medium text-[14px] sm:text-[16px] leading-snug">{product.name}</div>
-                  <div className="text-[13px] text-white/55">{formatPrice(product)}</div>
+                  <div className="text-[13px] text-white/55">{product.detail}</div>
                 </div>
-                {picked && (
+                {picked && product.href && (
                   <a
-                    href={`/try-on/?product=${product.slug}`}
+                    href={product.href}
                     className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-white text-[#1d1d1f] text-[13px] font-medium hover:bg-[#f5f5f7] transition-colors"
                   >
                     Shop this shirt
@@ -178,7 +187,7 @@ export function MyLooksPage() {
         ) : (
           <ul className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6">
             {looks.map((look) => {
-              const product = getProduct(look.slug);
+              const product = lookInfo(look);
               const isSelected = selected.includes(look.id);
               return (
                 <li key={look.id} className="flex flex-col gap-2.5">
@@ -202,18 +211,22 @@ export function MyLooksPage() {
                     </span>
                   </button>
                   <div>
-                    <a
-                      href={`/try-on/?product=${product.slug}`}
-                      className="block font-medium text-[14px] sm:text-[15px] text-[#1d1d1f] hover:underline leading-snug"
-                    >
-                      {product.name}
-                    </a>
+                    {product.href ? (
+                      <a
+                        href={product.href}
+                        className="block font-medium text-[14px] sm:text-[15px] text-[#1d1d1f] hover:underline leading-snug"
+                      >
+                        {product.name}
+                      </a>
+                    ) : (
+                      <div className="font-medium text-[14px] sm:text-[15px] text-[#1d1d1f] leading-snug">{product.name}</div>
+                    )}
                     <div className="flex items-center justify-between gap-2 mt-0.5">
                       <div className="text-[12px] text-[#86868b]">{formatWhen(look.createdAt)}</div>
                       <div className="flex -mr-2 shrink-0">
                         <a
                           href={urls[look.id]}
-                          download={`wearlens-${product.slug}.jpg`}
+                          download={`wearlens-${product.file}.jpg`}
                           aria-label={`Download ${product.name} look`}
                           className="p-2 rounded-full hover:bg-black/5 text-[#6e6e73] hover:text-[#1d1d1f] transition-colors"
                         >
