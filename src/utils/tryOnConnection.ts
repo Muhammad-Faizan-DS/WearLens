@@ -112,7 +112,8 @@ async function connectDecart(firstKey: string, o: TryOnOptions): Promise<TryOnSe
 
 const GARMENT_MAX_SIDE = 1024;
 
-// fal takes the reference garment as an image URL; a data URL works without the image being
+// fal takes the garment as reference_image_url (its image_url is for camera frames). A data
+// URL works without the image being
 // publicly reachable (e.g. on localhost). Shrunk first so the message stays small.
 async function toDataUrl(image: Blob): Promise<string> {
   const bitmap = await createImageBitmap(image);
@@ -186,7 +187,7 @@ async function connectFal(first: Extract<TokenResponse, { provider: 'fal' }>, o:
 
   const handle = fal.realtime.open(lucyRealtime({ endpoints: [first.endpoint] }), {
     endpointId: first.endpoint,
-    input: { prompt: o.prompt, image_url: await toDataUrl(o.image) },
+    input: { prompt: o.prompt, reference_image_url: await toDataUrl(o.image) },
     localStream: mirror?.stream ?? o.stream,
     tokenProvider,
     tokenExpirationSeconds: first.expiresIn,
@@ -209,7 +210,7 @@ async function connectFal(first: Extract<TokenResponse, { provider: 'fal' }>, o:
   return {
     provider: 'fal',
     set: async (prompt, image) => {
-      handle.send({ prompt, image_url: await toDataUrl(image) });
+      handle.send({ prompt, reference_image_url: await toDataUrl(image) });
     },
     disconnect: () => {
       open = false;
