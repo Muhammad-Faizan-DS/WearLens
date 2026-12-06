@@ -111,6 +111,7 @@ async function connectDecart(firstKey: string, o: TryOnOptions): Promise<TryOnSe
 // --- fal -----------------------------------------------------------------------------------
 
 const GARMENT_MAX_SIDE = 1024;
+const BUSY_MESSAGE = 'The try-on servers are busy right now. Please try again in a minute.';
 
 // fal takes the garment as reference_image_url (its image_url is for camera frames). A data
 // URL works without the image being
@@ -218,6 +219,7 @@ async function connectFal(first: Extract<TokenResponse, { provider: 'fal' }>, o:
     return h;
   }
 
+  let sawBusy = false;
   for (let i = 0; i < endpoints.length; i++) {
     endpoint = endpoints[i];
     const attempt = openEndpoint(endpoint);
@@ -230,10 +232,13 @@ async function connectFal(first: Extract<TokenResponse, { provider: 'fal' }>, o:
       const busy = /concurrent session limit|capacity|unavailable|overloaded|no (available )?worker|busy|timeout|did not return/i.test(message);
       console.warn(`fal try-on: ${endpoint} failed to open`, message);
       void attempt.close();
+      sawBusy ||= busy;
       if (!busy || i === endpoints.length - 1 || !open) {
         open = false;
         mirror?.stop();
-        throw err;
+        // fal's Lucy library hides the reason behind a generic error; if an earlier model was
+        // busy, this one almost certainly was too.
+        throw sawBusy ? new Error(BUSY_MESSAGE) : err;
       }
     }
   }

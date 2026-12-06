@@ -161,6 +161,7 @@ function describeError(err: unknown) {
   if (err instanceof TokenError && err.status === 503) return "Live try-on isn't set up yet: the try-on API key is missing.";
   if (err instanceof TokenError) return "Couldn't start a try-on session. Please try again.";
   const message = (err as { message?: string })?.message;
+  if (message && /concurrent session limit/i.test(message)) return 'The try-on servers are busy right now. Please try again in a minute.';
   return message || 'Something went wrong starting the try-on.';
 }
 
