@@ -17,6 +17,9 @@ const MAX_SESSION_SECONDS = 180;
 
 // fal
 const FAL_ENDPOINT = 'decart/lucy2-vton/realtime';
+// Tried when the try-on model is full or down. Lucy 2.5 also does try-on from a reference
+// image. FAL_TRYON_FALLBACK overrides it (comma-separated); set it to "none" to turn it off.
+const FAL_FALLBACKS = ['decart/lucy-2-5/realtime'];
 const FAL_TOKEN_SECONDS = 120;
 
 // Tolerate a key being pasted into the env var with surrounding quotes or whitespace.
@@ -34,19 +37,22 @@ function pickProvider(): 'fal' | 'decart' | null {
 
 async function falToken(apiKey: string) {
   const endpoint = process.env.FAL_TRYON_ENDPOINT?.trim() || FAL_ENDPOINT;
-  // The token is scoped to the app: for "decart/lucy2-vton/realtime" that is "lucy2-vton".
-  const app = endpoint.split('/')[1];
+  const fallbackSetting = process.env.FAL_TRYON_FALLBACK?.trim();
+  const fallbacks = fallbackSetting === 'none' ? [] : fallbackSetting ? fallbackSetting.split(',').map((e) => e.trim()).filter(Boolean) : FAL_FALLBACKS;
+  const endpoints = [endpoint, ...fallbacks.filter((e) => e !== endpoint)];
+  // The token is scoped to apps: for "decart/lucy2-vton/realtime" that is "lucy2-vton".
+  const apps = [...new Set(endpoints.map((e) => e.split('/')[1]))];
   const res = await fetch('https://rest.fal.ai/tokens/', {
     method: 'POST',
     headers: { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ allowed_apps: [app], token_expiration: FAL_TOKEN_SECONDS }),
+    body: JSON.stringify({ allowed_apps: apps, token_expiration: FAL_TOKEN_SECONDS }),
   });
   const body = await res.text();
   if (!res.ok) throw new Error(`${res.status} - ${body.slice(0, 300)}`);
   const parsed = JSON.parse(body) as string | { detail?: string };
   const token = typeof parsed === 'string' ? parsed : parsed.detail;
   if (!token) throw new Error('fal returned no token');
-  return Response.json({ provider: 'fal', token, endpoint, expiresIn: FAL_TOKEN_SECONDS });
+  return Response.json({ provider: 'fal', token, endpoint, endpoints, expiresIn: FAL_TOKEN_SECONDS });
 }
 
 async function decartToken(apiKey: string) {

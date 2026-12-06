@@ -3,7 +3,7 @@
 // switching provider is a server setting, not a code change.
 
 type TokenResponse =
-  | { provider: 'fal'; token: string; endpoint: string; expiresIn: number }
+  | { provider: 'fal'; token: string; endpoint: string; endpoints?: string[]; expiresIn: number }
   | { provider: 'decart'; apiKey: string; expiresAt: string };
 
 export class TokenError extends Error {
@@ -185,37 +185,69 @@ async function connectFal(first: Extract<TokenResponse, { provider: 'fal' }>, o:
     o.onEnded(message, isError);
   };
 
-  const handle = fal.realtime.open(lucyRealtime({ endpoints: [first.endpoint] }), {
-    endpointId: first.endpoint,
-    input: { prompt: o.prompt, reference_image_url: await toDataUrl(o.image) },
-    localStream: mirror?.stream ?? o.stream,
-    tokenProvider,
-    tokenExpirationSeconds: first.expiresIn,
-    onMedia: o.onRemoteStream,
-    onError: (err) => {
-      console.error('fal try-on failed', err);
-      end((err as { message?: string })?.message || 'The try-on connection failed.', true);
-    },
-    onState: (state) => state === 'closed' && end('Session ended.'),
-  });
+  const reference = await toDataUrl(o.image);
+  // The try-on model first, then any fallbacks the server lists (Lucy 2.5, which also does
+  // try-on from a reference image). A fallback is only tried when a model is full or down.
+  const endpoints = first.endpoints?.length ? first.endpoints : [first.endpoint];
+  let handle: ReturnType<typeof openEndpoint> | null = null;
+  let endpoint = endpoints[0];
 
-  try {
-    await handle.ready;
-  } catch (err) {
-    open = false;
-    mirror?.stop();
-    throw err;
+  function inputFor(id: string, prompt: string, reference_image_url: string) {
+    // Lucy 2.5 rewrites prompts unless told not to; ours are already written for try-on.
+    return id.includes('lucy-2-5') ? { prompt, reference_image_url, enable_prompt_expansion: false } : { prompt, reference_image_url };
   }
+
+  function openEndpoint(id: string) {
+    let live = false;
+    const h = fal.realtime.open(lucyRealtime({ endpoints: [id] }), {
+      endpointId: id,
+      input: inputFor(id, o.prompt, reference),
+      localStream: mirror?.stream ?? o.stream,
+      tokenProvider,
+      tokenExpirationSeconds: first.expiresIn,
+      onMedia: o.onRemoteStream,
+      onError: (err) => {
+        // Failures while opening reach the caller through `ready` instead.
+        if (!live) return;
+        console.error('fal try-on failed', err);
+        end((err as { message?: string })?.message || 'The try-on connection failed.', true);
+      },
+      onState: (state) => live && state === 'closed' && end('Session ended.'),
+    });
+    void h.ready.then(() => { live = true; }, () => undefined);
+    return h;
+  }
+
+  for (let i = 0; i < endpoints.length; i++) {
+    endpoint = endpoints[i];
+    const attempt = openEndpoint(endpoint);
+    try {
+      await attempt.ready;
+      handle = attempt;
+      break;
+    } catch (err) {
+      const message = (err as { message?: string })?.message ?? '';
+      const busy = /concurrent session limit|capacity|unavailable|overloaded|no (available )?worker|busy|timeout|did not return/i.test(message);
+      console.warn(`fal try-on: ${endpoint} failed to open`, message);
+      void attempt.close();
+      if (!busy || i === endpoints.length - 1 || !open) {
+        open = false;
+        mirror?.stop();
+        throw err;
+      }
+    }
+  }
+  const session = handle!;
 
   return {
     provider: 'fal',
     set: async (prompt, image) => {
-      handle.send({ prompt, reference_image_url: await toDataUrl(image) });
+      session.send(inputFor(endpoint, prompt, await toDataUrl(image)));
     },
     disconnect: () => {
       open = false;
       mirror?.stop();
-      void handle.close();
+      void session.close();
     },
   };
 }
