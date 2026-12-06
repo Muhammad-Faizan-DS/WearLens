@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Download, ImageIcon, ImagePlus, Loader2, Maximize2, Minimize2, Share2, PersonStanding, RotateCcw, Shirt, Sparkles, Sun, X } from 'lucide-react';
-import type { RealTimeClient } from '@decartai/sdk';
 import { PRODUCTS, formatPrice, getColor, productColors, productImages } from '../data/products';
 import { Product } from '../types/fashion';
 import { playMicroClick, playShutterSound } from '../utils/audioFeedback';
 import { CUSTOM_KEY, saveLook } from '../data/looks';
 import { shareLook } from '../utils/shareCard';
 import { FadeImage } from './FadeImage';
+import { DECART_MODEL, TokenError, connectTryOn, type TryOnSession } from '../utils/tryOnConnection';
 
-// Live virtual try-on with Decart's Lucy VTON model: the shopper's camera is streamed to
-// Decart over WebRTC and comes back with the garment on them. Each session authenticates
-// with a short-lived token from api/realtime-token.ts, which also caps the session length.
-const TRY_ON_MODEL = 'lucy-vton-latest';
+// Live virtual try-on with Decart's Lucy VTON model: the shopper's camera is streamed over
+// WebRTC (to fal.ai or Decart, see utils/tryOnConnection.ts) and comes back with the garment
+// on them. Each session authenticates with a short-lived token from api/realtime-token.ts.
 const SESSION_LIMIT_SECONDS = 180; // matches MAX_SESSION_SECONDS in api/realtime-token.ts
 
 type Phase = 'intro' | 'starting' | 'live' | 'ended' | 'error';
@@ -54,21 +53,6 @@ function FramingGuide() {
       </svg>
     </div>
   );
-}
-
-class TokenError extends Error {
-  status: number;
-  constructor(status: number) {
-    super(`Token endpoint returned ${status}`);
-    this.status = status;
-  }
-}
-
-async function fetchClientToken() {
-  const res = await fetch('/api/realtime-token', { method: 'POST' });
-  if (!res.ok) throw new TokenError(res.status);
-  const { apiKey } = await res.json();
-  return apiKey as string;
 }
 
 // The front product shot is the garment reference. Sent as a Blob rather than a URL so it
@@ -174,17 +158,10 @@ function describeError(err: unknown) {
     if (err.name === 'NotFoundError' || err.name === 'OverconstrainedError') return 'No camera was found on this device.';
     if (err.name === 'NotReadableError') return 'Your camera is being used by another app. Close it and try again.';
   }
-  if (err instanceof TokenError && err.status === 503) return "Live try-on isn't set up yet: the Decart API key is missing.";
+  if (err instanceof TokenError && err.status === 503) return "Live try-on isn't set up yet: the try-on API key is missing.";
   if (err instanceof TokenError) return "Couldn't start a try-on session. Please try again.";
   const message = (err as { message?: string })?.message;
   return message || 'Something went wrong starting the try-on.';
-}
-
-function endedMessage(reason: string) {
-  if (reason === 'insufficient_credits') return 'The try-on account is out of credits.';
-  if (reason === 'session_limit') return 'Lots of people are trying things on right now. Please try again in a minute.';
-  if (reason === 'moderation_violation') return 'The session was stopped by content moderation.';
-  return 'Session ended.';
 }
 
 function formatSeconds(total: number) {
@@ -231,7 +208,7 @@ export function LiveTryOn({ product, colorKey = '', onClose }: LiveTryOnProps) {
   const photo = useRef<Blob | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const session = useRef<{
-    client: RealTimeClient | null;
+    client: TryOnSession | null;
     stream: MediaStream | null;
     stopDrawing: (() => void) | null;
     closed: boolean;
@@ -326,11 +303,13 @@ export function LiveTryOn({ product, colorKey = '', onClose }: LiveTryOnProps) {
     setSeconds(0);
 
     try {
-      const { createDecartClient, models } = await import('@decartai/sdk');
-      const model = models.realtime(TRY_ON_MODEL);
+      // Camera size and frame rate the Lucy try-on model works at (the same on fal and Decart).
+      const { models } = await import('@decartai/sdk');
+      const model = models.realtime(DECART_MODEL);
+      const fps = typeof model.fps === 'number' ? model.fps : (model.fps.ideal ?? model.fps.max ?? 25);
       let stream: MediaStream;
       if (from === 'photo' && photo.current) {
-        const fromPhoto = await photoStream(photo.current, model.width, model.height, typeof model.fps === 'number' ? model.fps : (model.fps.ideal ?? model.fps.max ?? 25));
+        const fromPhoto = await photoStream(photo.current, model.width, model.height, fps);
         stream = fromPhoto.stream;
         session.current.stopDrawing = fromPhoto.stopDrawing;
       } else {
@@ -346,35 +325,33 @@ export function LiveTryOn({ product, colorKey = '', onClose }: LiveTryOnProps) {
       }
       if (previewRef.current) previewRef.current.srcObject = stream;
 
-      const decart = createDecartClient({ apiKeyProvider: fetchClientToken });
-      const client = await decart.realtime.connect(stream, {
-        model,
+      // Ignore events from a session we've already torn down.
+      let client: TryOnSession | null = null;
+      const isCurrent = () => client !== null && session.current.client === client;
+      client = await connectTryOn({
+        stream,
         // Desktop webcams don't report which way they face, so always mirror like a mirror would.
         // A photo is already the right way round.
         mirror: from === 'camera',
+        width: model.width,
+        height: model.height,
+        fps,
+        prompt: garment.prompt,
+        image: await garment.image(),
         onRemoteStream: (remote) => {
           if (outputRef.current) outputRef.current.srcObject = remote;
           setHasOutput(true);
         },
-        initialState: {
-          prompt: { text: garment.prompt, enhance: false },
-          image: await garment.image(),
-        },
+        // Billing ticks arrive too rarely to drive the clock; the effect below counts seconds
+        // locally and these keep it from falling behind the billed time.
+        onTick: (billed) => isCurrent() && setSeconds((prev) => Math.max(prev, billed)),
+        onEnded: (text, isError) => isCurrent() && finish(text, isError),
       });
       if (session.current.closed) {
         client.disconnect();
         return;
       }
       session.current.client = client;
-
-      // Ignore events from a session we've already torn down.
-      const isCurrent = () => session.current.client === client;
-      // Decart's billing ticks arrive too rarely to drive the clock; the effect below counts
-      // seconds locally and these keep it from falling behind the billed time.
-      client.on('generationTick', ({ seconds }) => isCurrent() && setSeconds((prev) => Math.max(prev, seconds)));
-      client.on('sessionEnded', ({ reason }) => isCurrent() && finish(endedMessage(reason)));
-      client.on('error', (err) => isCurrent() && finish(err.message || 'The try-on connection failed.', true));
-      client.on('connectionChange', (state) => isCurrent() && state === 'disconnected' && finish('Session ended.'));
       setPhase('live');
     } catch (err) {
       console.error('Live try-on failed to start', err);
@@ -388,8 +365,7 @@ export function LiveTryOn({ product, colorKey = '', onClose }: LiveTryOnProps) {
     const client = session.current.client;
     if (!client) return;
     try {
-      // set() replaces the whole state, so always send prompt and image together.
-      await client.set({ prompt: next.prompt, image: await next.image(), enhance: false });
+      await client.set(next.prompt, await next.image());
     } catch (err) {
       console.error('Failed to switch garment', err);
       setGarmentError("Couldn't switch to that one. Try again.");
@@ -485,6 +461,13 @@ export function LiveTryOn({ product, colorKey = '', onClose }: LiveTryOnProps) {
     const id = window.setInterval(() => setSeconds((prev) => prev + 1), 1000);
     return () => window.clearInterval(id);
   }, [live, hasOutput]);
+
+  // Stop at the session limit. Decart's tokens enforce it on the server too; fal's don't.
+  useEffect(() => {
+    if (live && seconds >= SESSION_LIMIT_SECONDS) finish(`Sessions stop after ${SESSION_LIMIT_SECONDS / 60} minutes. Start again any time.`);
+    // finish() is a plain function recreated each render; only the clock should trigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, seconds]);
 
   return (
     <div
@@ -901,7 +884,7 @@ export function LiveTryOn({ product, colorKey = '', onClose }: LiveTryOnProps) {
             )}
 
             <p className={presenting ? 'hidden' : 'order-4 text-[11px] text-ink-3 leading-relaxed mt-auto'}>
-              Your {source === 'photo' ? 'photo' : 'camera video'} is streamed to Decart to render the try-on. Sessions stop after {SESSION_LIMIT_SECONDS / 60} minutes.
+              Your {source === 'photo' ? 'photo' : 'camera video'} is streamed to Decart's try-on model to render it. Sessions stop after {SESSION_LIMIT_SECONDS / 60} minutes.
             </p>
           </div>
         </div>

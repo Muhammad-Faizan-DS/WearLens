@@ -3,32 +3,75 @@ import { createDecartClient } from '@decartai/sdk';
 // Vercel function (POST /api/realtime-token), also served by the Vite dev server: see
 // devApiRoutes() in vite.config.ts.
 //
-// Mints a short-lived Decart client token for the live try-on on /try-on/. The permanent
-// key (DECART_API_KEY) never leaves the server; the browser gets a token that expires in
-// 60 seconds, only works with the try-on model, and caps how long (and so how much) a
-// single session can run.
+// Mints a short-lived token for the live try-on on /try-on/. The permanent keys never leave
+// the server; the browser only ever gets a token that expires within a couple of minutes.
+//
+// Two providers run the same Lucy try-on model:
+//   - fal (FAL_KEY):        Decart's Lucy 2 VTON hosted on fal.ai
+//   - Decart (DECART_API_KEY): Decart's own API
+// fal is used whenever FAL_KEY is set. Set TRYON_PROVIDER=decart (or =fal) to force one.
+
+// Decart
 const TRY_ON_MODELS = ['lucy-vton-latest', 'lucy-vton-3.6'];
 const MAX_SESSION_SECONDS = 180;
 
+// fal
+const FAL_ENDPOINT = 'decart/lucy2-vton/realtime';
+const FAL_TOKEN_SECONDS = 120;
+
+// Tolerate a key being pasted into the env var with surrounding quotes or whitespace.
+function readKey(name: string) {
+  return process.env[name]?.trim().replace(/^(['"])(.*)\1$/, '$2') || undefined;
+}
+
+function pickProvider(): 'fal' | 'decart' | null {
+  const forced = process.env.TRYON_PROVIDER?.trim().toLowerCase();
+  if (forced === 'fal' || forced === 'decart') return forced;
+  if (readKey('FAL_KEY')) return 'fal';
+  if (readKey('DECART_API_KEY')) return 'decart';
+  return null;
+}
+
+async function falToken(apiKey: string) {
+  const endpoint = process.env.FAL_TRYON_ENDPOINT?.trim() || FAL_ENDPOINT;
+  // The token is scoped to the app: for "decart/lucy2-vton/realtime" that is "lucy2-vton".
+  const app = endpoint.split('/')[1];
+  const res = await fetch('https://rest.fal.ai/tokens/', {
+    method: 'POST',
+    headers: { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ allowed_apps: [app], token_expiration: FAL_TOKEN_SECONDS }),
+  });
+  const body = await res.text();
+  if (!res.ok) throw new Error(`${res.status} - ${body.slice(0, 300)}`);
+  const parsed = JSON.parse(body) as string | { detail?: string };
+  const token = typeof parsed === 'string' ? parsed : parsed.detail;
+  if (!token) throw new Error('fal returned no token');
+  return Response.json({ provider: 'fal', token, endpoint, expiresIn: FAL_TOKEN_SECONDS });
+}
+
+async function decartToken(apiKey: string) {
+  const client = createDecartClient({ apiKey });
+  const token = await client.tokens.create({
+    allowedModels: TRY_ON_MODELS,
+    constraints: { realtime: { maxSessionDuration: MAX_SESSION_SECONDS } },
+  });
+  return Response.json({ provider: 'decart', apiKey: token.apiKey, expiresAt: token.expiresAt });
+}
+
 export async function POST() {
-  // Tolerate the key being pasted into the env var with surrounding quotes or whitespace.
-  const apiKey = process.env.DECART_API_KEY?.trim().replace(/^(['"])(.*)\1$/, '$2');
-  if (!apiKey) {
-    return Response.json({ error: 'DECART_API_KEY is not set' }, { status: 503 });
+  const provider = pickProvider();
+  const apiKey = provider === 'fal' ? readKey('FAL_KEY') : provider === 'decart' ? readKey('DECART_API_KEY') : undefined;
+  if (!provider || !apiKey) {
+    return Response.json({ error: 'No try-on API key is set (FAL_KEY or DECART_API_KEY)' }, { status: 503 });
   }
 
   try {
-    const client = createDecartClient({ apiKey });
-    const token = await client.tokens.create({
-      allowedModels: TRY_ON_MODELS,
-      constraints: { realtime: { maxSessionDuration: MAX_SESSION_SECONDS } },
-    });
-    return Response.json({ apiKey: token.apiKey, expiresAt: token.expiresAt });
+    return provider === 'fal' ? await falToken(apiKey) : await decartToken(apiKey);
   } catch (err) {
-    console.error('Failed to create Decart client token', err);
-    // Pass on Decart's reason (e.g. `401 - {"error":"Invalid or expired API key"}`), which
+    console.error(`Failed to create a ${provider} token`, err);
+    // Pass on the provider's reason (e.g. `401 - {"error":"Invalid or expired API key"}`), which
     // never contains the key, so a broken deployment can be diagnosed from the browser.
     const reason = (err as { message?: string })?.message?.replace(/^Failed to create token:\s*/, '');
-    return Response.json({ error: 'Failed to create token', reason }, { status: 502 });
+    return Response.json({ error: 'Failed to create token', provider, reason }, { status: 502 });
   }
 }
