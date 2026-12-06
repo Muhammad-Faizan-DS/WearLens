@@ -48,6 +48,16 @@ export interface Product {
   // Sent to the live try-on model with the front product shot. Decart's guide recommends the
   // "Substitute the current top with …" pattern plus a precise description of the garment.
   tryOnPrompt: string;
+  // Extra colours. Their shots are `<slug>-<key>-front.jpg` / `-back.jpg`, recoloured from
+  // the main renders, and each has its own try-on prompt naming the colour.
+  colors?: ProductColorVariant[];
+}
+
+export interface ProductColorVariant {
+  key: string;
+  name: string;
+  hex: string;
+  tryOnPrompt: string;
 }
 
 export interface WardrobeItem {

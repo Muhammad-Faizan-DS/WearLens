@@ -158,3 +158,20 @@
 @media (prefers-reduced-motion: reduce) {
   .shimmer { animation: none; }
 }
+
+/* Page transitions: moving between pages (home, shop, product, My Looks, behind the scenes)
+   cross-fades instead of flashing white. The nav bar has its own name so it stays put.
+   Browsers without cross-document view transitions simply change page as before. */
+/* The opt-in, @view-transition { navigation: auto }, is inline in each index.html. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+  animation-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

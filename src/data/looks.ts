@@ -6,6 +6,7 @@ export interface Look {
   id: string;
   slug: string; // product the photo was taken in, or 'custom' for an uploaded top
   name?: string; // shown for uploaded tops, which aren't shop products
+  color?: string; // colour key of the shop product; missing or '' is its main colour
   createdAt: number;
   image: Blob; // JPEG
 }
@@ -61,11 +62,12 @@ async function downscale(image: Blob): Promise<Blob> {
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? image), 'image/jpeg', 0.88));
 }
 
-export async function saveLook(slug: string, image: Blob, name?: string) {
+export async function saveLook(slug: string, image: Blob, name?: string, color?: string) {
   const look: Look = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     slug,
     name,
+    color,
     createdAt: Date.now(),
     image: await downscale(image),
   };

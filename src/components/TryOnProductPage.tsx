@@ -4,13 +4,17 @@ import { Navigation } from './Navigation';
 import { LiveTryOn } from './LiveTryOn';
 import { ShopFooter } from './ShopFooter';
 import { addToBag as addItemToBag } from '../data/bag';
-import { PRODUCTS, SIZES, formatPrice, getProduct, productImages } from '../data/products';
+import { PRODUCTS, SIZES, formatPrice, getColor, getProduct, productColors, productImages } from '../data/products';
 import { playMicroClick } from '../utils/audioFeedback';
 import { FadeImage } from './FadeImage';
 
 export function TryOnProductPage() {
-  const product = getProduct(new URLSearchParams(window.location.search).get('product'));
-  const images = productImages(product);
+  const params = new URLSearchParams(window.location.search);
+  const product = getProduct(params.get('product'));
+  const colors = productColors(product);
+  // The chosen colour lives in the URL (?color=sky) so a link opens the same colour.
+  const [color, setColor] = useState(() => getColor(product, params.get('color')));
+  const images = productImages(product, color.key);
   const others = PRODUCTS.filter((p) => p.slug !== product.slug);
   const [tryOnOpen, setTryOnOpen] = useState(false);
   const closeTryOn = useCallback(() => setTryOnOpen(false), []);
@@ -30,8 +34,17 @@ export function TryOnProductPage() {
 
   const addToBag = () => {
     playMicroClick(1200, 0.04);
-    addItemToBag(product.slug, size);
+    addItemToBag(product.slug, size, color.key);
     setAdded(true);
+  };
+
+  const pickColor = (next: typeof color) => {
+    playMicroClick(1200, 0.03);
+    setColor(next);
+    const url = new URL(window.location.href);
+    if (next.key) url.searchParams.set('color', next.key);
+    else url.searchParams.delete('color');
+    window.history.replaceState(null, '', url);
   };
 
   // schema.org Product data, for search results and link previews.
@@ -44,7 +57,7 @@ export function TryOnProductPage() {
     description: product.description,
     sku: product.slug,
     category: product.category,
-    color: product.colorName,
+    color: color.name,
     image: [origin + images.front, origin + images.back],
     brand: { '@type': 'Brand', name: 'WearLens' },
     offers: {
@@ -82,7 +95,7 @@ export function TryOnProductPage() {
           <div className="lg:col-span-7 flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-6 px-6 lg:mx-0 lg:px-0 lg:flex-col lg:gap-4 lg:overflow-visible">
             {(['front', 'back'] as const).map((view) => (
               <div
-                key={view}
+                key={`${view}-${color.key}`}
                 className="snap-center shrink-0 w-[82%] sm:w-[60%] lg:w-full rounded-3xl overflow-hidden bg-[#f3f3f5] shimmer hairline-border"
               >
                 <FadeImage
@@ -109,13 +122,27 @@ export function TryOnProductPage() {
               </div>
 
               {/* Colour */}
-              <div className="flex items-center gap-3 text-[13px]">
-                <span
-                  className="w-5 h-5 rounded-full ring-1 ring-line/10"
-                  style={{ backgroundColor: product.colorHex }}
-                />
-                <span className="text-ink-3">Colour</span>
-                <span className="text-ink font-medium">{product.colorName}</span>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="text-ink-3">Colour</span>
+                  <span className="text-ink font-medium">{color.name}</span>
+                </div>
+                <div className="flex items-center gap-3" role="radiogroup" aria-label="Colour">
+                  {colors.map((c) => (
+                    <button
+                      key={c.key || 'main'}
+                      role="radio"
+                      aria-checked={c.key === color.key}
+                      aria-label={c.name}
+                      title={c.name}
+                      onClick={() => pickColor(c)}
+                      className={`w-9 h-9 rounded-full ring-offset-2 ring-offset-page transition-all cursor-pointer ${
+                        c.key === color.key ? 'ring-2 ring-accent' : 'ring-1 ring-line/15 hover:ring-line/40'
+                      }`}
+                      style={{ backgroundColor: c.hex }}
+                    />
+                  ))}
+                </div>
               </div>
 
               {/* Size */}
@@ -160,7 +187,7 @@ export function TryOnProductPage() {
                   <span>{added ? 'Added to bag' : 'Add to bag'}</span>
                 </button>
                 <p role="status" className="sr-only">
-                  {added ? `${product.name}, size ${size}, added to bag` : ''}
+                  {added ? `${product.name}, ${color.name}, size ${size}, added to bag` : ''}
                 </p>
 
                 <p className="text-[12px] text-ink-3 text-center leading-relaxed">
@@ -214,7 +241,7 @@ export function TryOnProductPage() {
 
       <ShopFooter />
 
-      {tryOnOpen && <LiveTryOn product={product} onClose={closeTryOn} />}
+      {tryOnOpen && <LiveTryOn product={product} colorKey={color.key} onClose={closeTryOn} />}
     </div>
   );
 }

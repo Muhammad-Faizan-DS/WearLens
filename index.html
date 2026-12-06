@@ -2,12 +2,24 @@
 <html lang="en" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
+    <!-- Opt in to page transitions here, not in the bundled CSS, so it is read before the page first paints. -->
+    <style>@view-transition { navigation: auto; }</style>
     <script>
       // Set the theme before the page renders (see src/data/theme.ts).
       try {
         var t = localStorage.getItem('wearlens-theme');
         if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
       } catch (e) {}
+    </script>
+    <script>
+      // Page transitions (see index.css) can be cut short, e.g. by clicking again mid-fade;
+      // that's harmless, so don't let it surface as an error.
+      ['pageswap', 'pagereveal'].forEach(function (type) {
+        addEventListener(type, function (e) {
+          var t = e.viewTransition;
+          if (t) [t.ready, t.finished, t.updateCallbackDone].forEach(function (p) { p && p.catch(function () {}); });
+        });
+      });
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WearLens — AI Virtual Try-On & Digital Atelier</title>

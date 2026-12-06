@@ -19,6 +19,10 @@ import {
   Timer,
   Wand2,
   Zap,
+  BookOpen,
+  Target,
+  Ban,
+  FlaskConical,
 } from 'lucide-react';
 import { Navigation } from './Navigation';
 import { LiveTryOn } from './LiveTryOn';
@@ -81,6 +85,30 @@ const STACK = [
   { icon: Server, name: 'Vercel', use: 'Hosting, plus the serverless function that mints tokens' },
   { icon: HardDrive, name: 'IndexedDB', use: 'Stores your snapshots for My Looks, in the browser' },
   { icon: Share2, name: 'Canvas + Web Share', use: 'Builds the share cards and opens the phone share sheet' },
+];
+
+// "About this project": the why, the scope and the plan, from the WearLens project proposal.
+const ABOUT = [
+  {
+    icon: Target,
+    title: 'The problem',
+    body: 'Product photos show clothes on someone else, so shoppers have to imagine how a piece would look on them. Planning an outfit also means jumping between inspiration, product pages and your own photos. WearLens puts it in one place: pick something and see it on you.',
+  },
+  {
+    icon: BookOpen,
+    title: 'The approach',
+    body: 'Instead of training a new try-on model, WearLens connects existing AI services into one shopper journey, from choosing a garment to seeing a personal preview, built in short iterations: one complete workflow at a time, tested before moving on.',
+  },
+  {
+    icon: Ban,
+    title: 'What it does not claim',
+    body: 'A generated preview shows how a piece looks, not how it fits. Sizing, body measurement, fabric comfort and accurate cloth simulation are out of scope, and so are checkout and native apps.',
+  },
+  {
+    icon: FlaskConical,
+    title: 'How it will be evaluated',
+    body: 'The plan: 30 consented test cases across garments, poses, lighting and appearances, and task sessions with about 10 people. Targets are a median rubric score of 4 out of 5 for visual quality, 80% of tasks completed without help and 90% reliability. These are targets, not results yet.',
+  },
 ];
 
 const DECISIONS = [
@@ -236,6 +264,22 @@ export function BehindTheScenesPage() {
               <div key={title} className="space-y-2">
                 <div className="font-mono text-[11px] text-ink-3">0{i + 1}</div>
                 <h3 className="font-headline text-[19px] font-bold text-ink leading-snug">{title}</h3>
+                <p className="text-[14px] text-ink-2 leading-relaxed">{body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* About this project */}
+        <section aria-labelledby="bts-about" className="space-y-8">
+          <SectionTitle id="bts-about" kicker="About this project" title="Why WearLens exists" icon={BookOpen} />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {ABOUT.map(({ icon: Icon, title, body }) => (
+              <div key={title} className="rounded-3xl bg-surface hairline-border p-6 sm:p-7 space-y-3">
+                <div className="w-11 h-11 rounded-2xl bg-accent-soft flex items-center justify-center">
+                  <Icon className="w-5 h-5 text-accent-ink" />
+                </div>
+                <h3 className="font-headline text-[19px] font-bold text-ink">{title}</h3>
                 <p className="text-[14px] text-ink-2 leading-relaxed">{body}</p>
               </div>
             ))}

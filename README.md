@@ -21,7 +21,7 @@
 
 | | Feature | Status |
 |---|---|---|
-| 🎥 | **Live try-on.** Your camera is streamed over WebRTC to Decart's Lucy VTON model, and the garment comes back on you in real time. | ✅ Working |
+| 🎥 | **Live try-on.** Your camera is streamed over WebRTC to Decart's Lucy VTON model (on fal.ai, or Decart's own API), and the garment comes back on you in real time. | ✅ Working |
 | 🛍️ | **Try-on shop** (`/try-on/`): product grid, product pages and a bag that remembers what you add. Pick a piece and it swaps onto you live. | ✅ Working |
 | 📸 | **Snapshots** of your live try-on, saved as a photo. | ✅ Working |
 | 👕 | **Try any top**: upload a photo of your own garment (with an optional description) and wear it live. | ✅ Working |
@@ -30,8 +30,10 @@
 | 🖼️ | **Photo mode**: no camera? Try clothes on using a photo of yourself. | ✅ Working |
 | 📤 | **Share cards**: any look becomes a branded image (photo, shirt, price, logo) for the phone share sheet. | ✅ Working |
 | 📽️ | **Presentation mode**: press **P** in the try-on for a full-screen layout made for projectors. | ✅ Working |
+| 🎨 | **Colour variants**: every shirt comes in three colours, with swatches in the shop, on product pages and inside the live try-on. | ✅ Working |
 | 🌙 | **Dark mode**: follows your system, with a toggle in the nav that's remembered. | ✅ Working |
-| 🔍 | **Behind the scenes** (`/behind-the-scenes/`): how it works, what stays private, the stack and design decisions. | ✅ Working |
+| 🔍 | **Behind the scenes** (`/behind-the-scenes/`): how it works, what stays private, the stack, design decisions and *About this project*. | ✅ Working |
+| ✨ | **Page transitions**: pages cross-fade into each other (Chrome, Edge and recent Safari; other browsers just load normally). | ✅ Working |
 | ⚡ | **Light on phones**: 0.6 MB before you scroll (the other 3D models load on first scroll); images fade in over a placeholder. | ✅ Working |
 | 🧵 | **Scroll-driven 3D landing page.** A Three.js shirt moves through the story as you scroll (GSAP + lazy-loaded 3D chunk). | ✅ Working |
 | 🧑‍🎨 | **AI stylist** and **wardrobe** experience. | 🎨 Design prototype with sample content |
@@ -39,11 +41,13 @@
 
 ## 🔐 Built so the API key stays private
 
-The browser never sees the permanent Decart key. A serverless function (`api/realtime-token.ts`) mints a **short-lived client token** that:
+The browser never sees a permanent key. A serverless function (`api/realtime-token.ts`) mints a **short-lived token** that:
 
-- expires in **60 seconds**
+- expires within **2 minutes**
 - works **only with the try-on model**
-- caps a session at **3 minutes**, so one visitor can't run up the bill
+- and sessions stop at **3 minutes**, so one visitor can't run up the bill
+
+Two providers run the same model: **fal.ai** (used when `FAL_KEY` is set) and **Decart** (`DECART_API_KEY`). Switching is a setting on the server; the site follows it. `TRYON_PROVIDER=decart` or `=fal` forces one.
 
 ## 🚀 Run it locally
 
@@ -51,19 +55,19 @@ The browser never sees the permanent Decart key. A serverless function (`api/rea
 git clone https://github.com/Muhammad-Faizan-DS/WearLens.git
 cd WearLens
 npm install
-cp .env.example .env.local     # then set DECART_API_KEY (get one at platform.decart.ai)
+cp .env.example .env.local     # then set FAL_KEY (fal.ai) or DECART_API_KEY (platform.decart.ai)
 npm run dev
 ```
 
-Open **http://localhost:3000**, then go to **/try-on/** to use the live camera try-on. The code only reads `DECART_API_KEY`; the other keys in `.env.example` are left over from the project template.
+Open **http://localhost:3000**, then go to **/try-on/** to use the live camera try-on. The code only reads `FAL_KEY`, `DECART_API_KEY` and `TRYON_PROVIDER`; the other keys in `.env.example` are left over from the project template.
 
 **Demo video:** the "How it works" section on the homepage plays `public/demo/try-on-demo.mp4` (with `public/demo/try-on-demo.jpg` as its poster). Until that file exists it shows a mock-up of the try-on screen instead.
 
-Deploys to Vercel as-is (`vercel.json` is included). Add `DECART_API_KEY` under Project Settings → Environment Variables.
+Deploys to Vercel as-is (`vercel.json` is included). Add `FAL_KEY` (or `DECART_API_KEY`) under Project Settings → Environment Variables.
 
 ## 🧱 Stack
 
-**React 19 · TypeScript · Vite · Tailwind CSS 4 · Three.js · GSAP · Decart realtime SDK · Vercel serverless**
+**React 19 · TypeScript · Vite · Tailwind CSS 4 · Three.js · GSAP · Decart realtime SDK · fal.ai client · Vercel serverless**
 
 ## 📁 Project map
 
@@ -74,13 +78,14 @@ WearLens/
 │   └── data/products.ts  # try-on catalogue (prices are placeholders)
 ├── try-on/index.html     # entry for the /try-on/ shop page
 ├── behind-the-scenes/    # entry for the behind-the-scenes page
-├── api/realtime-token.ts # mints short-lived Decart tokens
+├── scripts/recolor-products.py # makes the colour-variant shots from the product renders
+├── api/realtime-token.ts # mints short-lived fal / Decart tokens
 └── public/               # product shots and 3D models
 ```
 
 ## 🗺️ Next
 
-- Colour variants for each shirt (needs a product photo per colour)
+- Real product photos for each colour (the extra colours are recoloured from the renders)
 - Wire the stylist to a real model
 - A genuine embeddable store widget
 

@@ -21,6 +21,12 @@ export const PRODUCTS: Product[] = [
     ],
     tryOnPrompt:
       'Substitute the current top with a crisp white long-sleeve cotton poplin shirt with a band collar, a concealed button placket and a small black monogram on the left chest',
+    colors: [
+      { key: 'sky', name: 'Sky Blue', hex: '#a9c3df', tryOnPrompt:
+        'Substitute the current top with a crisp light sky-blue long-sleeve cotton poplin shirt with a band collar, a concealed button placket and a small black monogram on the left chest' },
+      { key: 'sand', name: 'Sand', hex: '#d9c9ab', tryOnPrompt:
+        'Substitute the current top with a crisp sand-beige long-sleeve cotton poplin shirt with a band collar, a concealed button placket and a small black monogram on the left chest' },
+    ],
   },
   {
     slug: 'boarding-pass-oversized-tee',
@@ -39,6 +45,12 @@ export const PRODUCTS: Product[] = [
     ],
     tryOnPrompt:
       'Substitute the current top with an oversized black heavyweight cotton t-shirt with dropped shoulders and a small white airline logo on the left chest',
+    colors: [
+      { key: 'bone', name: 'Bone', hex: '#e9e3d6', tryOnPrompt:
+        'Substitute the current top with an oversized off-white bone-coloured heavyweight cotton t-shirt with dropped shoulders and a small light grey airline logo on the left chest' },
+      { key: 'olive', name: 'Olive', hex: '#59603d', tryOnPrompt:
+        'Substitute the current top with an oversized olive-green heavyweight cotton t-shirt with dropped shoulders and a small white airline logo on the left chest' },
+    ],
   },
   {
     slug: 'noir-floral-camp-shirt',
@@ -57,6 +69,12 @@ export const PRODUCTS: Product[] = [
     ],
     tryOnPrompt:
       'Substitute the current top with a black short-sleeve camp-collar shirt in a tonal floral jacquard, with white buttons down the front',
+    colors: [
+      { key: 'burgundy', name: 'Burgundy', hex: '#6b2030', tryOnPrompt:
+        'Substitute the current top with a deep burgundy short-sleeve camp-collar shirt in a tonal floral jacquard, with white buttons down the front' },
+      { key: 'forest', name: 'Forest', hex: '#23402f', tryOnPrompt:
+        'Substitute the current top with a dark forest-green short-sleeve camp-collar shirt in a tonal floral jacquard, with white buttons down the front' },
+    ],
   },
   {
     slug: 'midnight-oxford-shirt',
@@ -75,15 +93,42 @@ export const PRODUCTS: Product[] = [
     ],
     tryOnPrompt:
       'Substitute the current top with a dark navy long-sleeve oxford shirt with a point collar, a single chest pocket and buttoned cuffs',
+    colors: [
+      { key: 'oxford-blue', name: 'Oxford Blue', hex: '#8aa6c6', tryOnPrompt:
+        'Substitute the current top with a light oxford-blue long-sleeve oxford shirt with a point collar, a single chest pocket and buttoned cuffs' },
+      { key: 'stone', name: 'Stone', hex: '#a29d92', tryOnPrompt:
+        'Substitute the current top with a stone-grey long-sleeve oxford shirt with a point collar, a single chest pocket and buttoned cuffs' },
+    ],
   },
 ];
 
 export const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
-export function productImages(product: Product) {
+// A product's colours, main colour first. The main colour's key is '' (no suffix on its shots).
+export interface ProductColor {
+  key: string;
+  name: string;
+  hex: string;
+  tryOnPrompt: string;
+}
+
+export function productColors(product: Product): ProductColor[] {
+  return [
+    { key: '', name: product.colorName, hex: product.colorHex, tryOnPrompt: product.tryOnPrompt },
+    ...(product.colors ?? []),
+  ];
+}
+
+export function getColor(product: Product, key: string | null | undefined): ProductColor {
+  const colors = productColors(product);
+  return colors.find((color) => color.key === key) ?? colors[0];
+}
+
+export function productImages(product: Product, colorKey = '') {
+  const base = colorKey ? `${product.slug}-${colorKey}` : product.slug;
   return {
-    front: `/products/${product.slug}-front.jpg`,
-    back: `/products/${product.slug}-back.jpg`,
+    front: `/products/${base}-front.jpg`,
+    back: `/products/${base}-back.jpg`,
   };
 }
 
